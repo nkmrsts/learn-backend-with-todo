@@ -1,4 +1,3 @@
-import { serve } from "@hono/node-server";
 import { swaggerUI } from "@hono/swagger-ui";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import todos from "./routes/todos.js";
@@ -31,12 +30,4 @@ app.doc("/doc", {
 // Use the middleware to serve Swagger UI at /swagger
 app.get("/swagger", swaggerUI({ url: "/doc" }));
 
-serve(
-  {
-    fetch: app.fetch,
-    port: 3000,
-  },
-  (info) => {
-    console.log(`Server is running on http://localhost:${info.port}`);
-  },
-);
+export default app;

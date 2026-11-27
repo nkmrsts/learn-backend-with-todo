@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 4. Cloudflare Workers — 学習・実装計画</title>
+<style>
+:root{color-scheme:dark;--bg:#181818;--panel:#202020;--node:#121212;--line:#3b3b3b;--text:#eee;--muted:#b4b4b4;--accent:#ff9b37;--link:#a9d2f5;--code:#cbb2f4}
+*{box-sizing:border-box}html{scroll-padding-top:24px}body{margin:0;background:var(--bg);color:var(--text);font:17px/1.85 system-ui,-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}main{max-width:1120px;margin:auto;padding:48px 36px 70px}header{margin-bottom:38px}.eyebrow{font-weight:700;color:var(--muted);font-size:14px;margin:0}h1{font-size:34px;line-height:1.55;letter-spacing:.01em;margin:8px 0 0}h2{font-size:26px;line-height:1.6;margin:0 0 24px}h3{font-size:21px;line-height:1.6;margin:34px 0 14px}h4{font-size:17px;line-height:1.6;margin:0 0 16px}p{margin:16px 0}a{color:var(--link);text-underline-offset:4px}a:hover{color:#d1e9ff}a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:5px}code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.9em;overflow-wrap:anywhere}p code,li>code,td code,dd code{padding:2px 5px;border-radius:4px;background:#292929}ul,ol{padding-left:25px}li{margin:5px 0}section,nav,aside{margin-top:48px}section.chapter{padding-top:38px;border-top:1px solid var(--line);margin-top:54px}.chapter>h2{display:flex;gap:16px;align-items:baseline}.chapter-number{font-size:19px;color:var(--muted);font-weight:500;flex-shrink:0}.goal{border-left:3px solid var(--accent);padding:13px 18px;background:var(--panel);border-radius:0 8px 8px 0}.goal strong{display:inline-block;margin-right:12px}.contents{padding:24px 28px;background:var(--panel);border:1px solid var(--line);border-radius:12px}.contents h2{font-size:18px;margin:0 0 14px}.contents ol{margin:0}.contents a{color:var(--text);text-decoration:none}.contents a:hover{text-decoration:underline}.materials{margin-bottom:30px}.materials h3{font-size:16px;color:var(--muted);margin:0 0 10px}.materials ul{font-size:14px;margin:0}.materials li{margin:3px 0}.note{font-size:14px;line-height:1.8;color:var(--muted)}.outcome{padding-top:16px;margin-top:28px;border-top:1px solid var(--line)}.outcome strong{color:var(--muted)}.table-wrap{overflow-x:auto;margin:22px 0;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.8}th,td{padding:13px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}th{background:#292929;font-weight:650}tr:last-child td{border-bottom:0}td:first-child{min-width:130px}caption{text-align:left;padding:12px 16px;font-weight:600}.code-block{margin:24px 0;background:#303030;border:1px solid #444;border-radius:16px;min-width:0;overflow:hidden}.code-head{padding:13px 20px 0;display:flex;justify-content:space-between;gap:10px;align-items:baseline;font-size:12px;color:var(--muted)}.code-head>span:first-child{display:flex;gap:12px;flex-wrap:wrap}.code-file{color:#ddd;font-family:ui-monospace,SFMono-Regular,monospace;overflow-wrap:anywhere}.example{font-size:11px;flex-shrink:0;color:#cfcfcf}pre{margin:0;padding:20px;overflow-x:auto;font:13px/1.8 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--code)}pre code{font-size:inherit;overflow-wrap:normal}.code-pair{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:start}.code-pair .code-block{margin:12px 0}.diagram{margin:26px 0;padding:22px;background:var(--panel);border:1px solid var(--line);border-radius:16px}.diagram>figcaption{font-size:14px;font-weight:650;color:var(--muted);margin-bottom:22px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}.lane{min-width:0}.lane h4{text-align:center}.node{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:var(--node);border:1px solid transparent;border-radius:10px;padding:17px 16px;text-align:center;min-height:65px;min-width:0;line-height:1.65}.node-title{font-size:16px;font-weight:500;overflow-wrap:anywhere}.node-sub{font-size:13px;color:var(--muted);overflow-wrap:anywhere}.node.accent{border-color:var(--accent);background:#30291f}.node.allowed{border-color:#7cba96}.node.denied{border-color:#ba9292}.connector{display:flex;justify-content:center;align-items:center;gap:12px;padding:10px 0;color:var(--muted);font-size:13px;min-height:42px}.connector svg{width:19px;height:25px;stroke:#ddd;stroke-width:1.7;fill:none;flex-shrink:0}.boundary{padding:16px;border:1px solid #4a4a4a;border-radius:12px;min-width:0}.boundary-title{font-weight:650;margin-bottom:16px;font-size:16px}.boundary-title small{display:block;font-size:12px;color:var(--muted)}.boundary .node{background:#262626}.figure-note{font-size:13px;color:var(--muted);margin:20px 0 0}.figure-note strong{color:var(--text)}.table-nodes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.table-nodes .node{padding:16px 8px}.icon{width:22px;height:22px;stroke:currentColor;stroke-width:1.6;fill:none;flex-shrink:0;color:var(--muted)}.symbols{position:absolute;width:0;height:0;overflow:hidden}.file-tree,.file-tree ul{list-style:none;margin:0;padding:0}.file-tree ul{margin-left:11px;padding-left:25px;border-left:1px solid #555}.file-tree li{margin:0}.tree-row{min-height:42px;display:flex;align-items:center;gap:10px;position:relative;flex-wrap:wrap;padding:7px 0}.file-tree ul .tree-row:before{content:"";position:absolute;width:18px;border-top:1px solid #555;left:-25px;top:21px}.tree-row code{font-size:14px;min-width:0}.badge{border:1px solid #555;border-radius:5px;padding:1px 7px;font:11px/1.8 system-ui}.badge.add{color:#b9dec8;border-color:#617d6d}.badge.change{color:#ffd4a8;border-color:#92714c}.badge.keep,.badge.generated{color:#bbb}.request-label{text-align:center;font-size:13px;color:var(--muted);padding:10px 0}.sequence{list-style:none;padding:0;margin:8px 0}.sequence-step{display:grid;grid-template-columns:155px minmax(0,1fr);gap:18px;margin:0;align-items:stretch;position:relative;padding-bottom:27px}.sequence-step:last-child{padding-bottom:0}.sequence-step:not(:last-child):after{content:"↓";position:absolute;bottom:1px;left:calc(50% + 65px);color:var(--muted);font-size:18px}.step-role{font-size:13px;display:flex;gap:10px;align-items:center;color:var(--muted)}.step-role span{border:1px solid #555;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-size:11px;flex-shrink:0}.handler .node{border-color:#5b86a5;background:#202b33}.handler .step-role{color:#bad4e8}.branch-lines{margin:2px auto 0;width:52%;border-top:1px solid #777;display:flex;justify-content:space-between;color:var(--muted);line-height:1.5}.branch-lines span{border-left:1px solid #777;padding-top:8px;margin-left:-1px}.branch-lines span:last-child{border-left:0;border-right:1px solid #777;margin-right:-1px}.branch{gap:24px}.checklist{margin:24px 0;border:1px solid var(--line);border-radius:12px;padding:22px;background:#1f1f1f}.check-head{display:flex;justify-content:space-between;gap:15px;align-items:baseline;padding-bottom:18px}.check-head strong{font-size:17px}.check-head output{font:14px/1.6 ui-monospace,monospace;color:var(--muted);white-space:nowrap}fieldset{border:0;margin:0;padding:0;min-width:0}fieldset+fieldset{margin-top:22px}legend{font-size:13px;font-weight:650;color:var(--muted);margin-bottom:5px;padding:0}.checklist label{display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid #333;cursor:pointer;font-size:15px}.checklist input{width:18px;height:18px;margin:5px 0 0;flex-shrink:0;accent-color:var(--accent)}.checklist input:checked+span{color:#aaa;text-decoration:line-through}button.reset{background:transparent;color:var(--muted);border:1px solid #555;border-radius:6px;padding:7px 12px;font:12px system-ui;cursor:pointer;margin-top:20px}button.reset:hover{color:white;border-color:#aaa}footer{border-top:1px solid var(--line);margin-top:42px;padding-top:20px;color:var(--muted);font-size:12px}.mobile-only{display:none}.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:700px){body{font-size:16px}main{padding:28px 18px 45px}h1{font-size:27px}h2{font-size:23px}h3{font-size:19px}.mobile-only{display:initial}.pair,.code-pair{grid-template-columns:minmax(0,1fr)}.pair{gap:28px}.code-pair .code-block{margin:8px 0}.diagram{padding:16px}.boundary{padding:12px}.node{padding:14px 10px}.node-title{font-size:15px}.table-nodes{gap:6px}.table-nodes .node-title{font-size:13px}.table-nodes .node{padding:12px 4px}.branch{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.branch-lines{width:54%}.branch .node-sub{font-size:12px}.sequence-step{grid-template-columns:100px minmax(0,1fr);gap:10px}.step-role{font-size:11px;gap:6px;flex-direction:column;justify-content:center}.sequence-step:not(:last-child):after{left:calc(50% + 42px)}.sequence-step .node-title{font-size:14px}.sequence-step .node-sub{font-size:11px}.checklist{padding:17px}.check-head strong{font-size:16px}.file-tree ul{padding-left:18px}.file-tree ul .tree-row:before{width:12px;left:-18px}.tree-row{gap:6px}.tree-row code{font-size:12px;max-width:100%}.tree-row .icon{width:16px;height:16px}.badge{font-size:10px}.contents{padding:20px}.chapter>h2{gap:10px}.chapter-number{font-size:15px}.code-head{padding:12px 14px 0;flex-wrap:wrap}pre{padding:16px;font-size:12px}.table-wrap{max-width:100%}th,td{padding:10px;font-size:13px}td:first-child{min-width:100px}}
+@media print{:root{color-scheme:light;--bg:#fff;--panel:#f7f7f7;--node:#fff;--line:#bbb;--text:#111;--muted:#444;--accent:#8c4600;--link:#134c70;--code:#111}main{max-width:none;padding:0}body{font-size:11pt}.contents{display:none}h1{font-size:24pt}h2{font-size:18pt}h3{font-size:14pt}h2,h3{break-after:avoid}.node.accent,.boundary .node,th,.node,.checklist,.code-block{background:#fafafa;color:#111}.code-head,.code-file,.example{color:#444}pre{color:#111;white-space:pre-wrap;overflow-wrap:anywhere}.diagram,.code-block,table{break-inside:avoid}button.reset{display:none}a{color:#111}.pair{grid-template-columns:repeat(2,minmax(0,1fr))}.figure-note,.node-sub{color:#444}section.chapter{margin-top:24px;padding-top:24px}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true"><defs>
+<symbol id="icon-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+<symbol id="icon-table" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></symbol>
+<symbol id="icon-folder" viewBox="0 0 24 24"><path d="M3 7V5h7l2 3h9v12H3z"/></symbol>
+<symbol id="icon-file" viewBox="0 0 24 24"><path d="M5 2h9l5 5v15H5zM14 2v6h5"/></symbol>
+</defs></svg>
+<main>
+<header><p class="eyebrow">Phase 4</p>
+<h1>Cloudflare Workers<br class="mobile-only"> 学習・実装計画</h1></header>
+<section id="purpose"><h2>目的</h2>
+<p>Phase 3で実装したHono + DrizzleによるREST APIをCloudflare Workersへ移行し、Supabase PostgreSQLに接続して操作する。
+</p>
+<p class="goal"><strong>目標</strong> HonoアプリをCloudflare Workersで動かせる</p></section>
+<section id="architecture"><h2>現在の構成とPhase 4で目指す構成</h2>
+<figure id="architecture-diagram" class="diagram"><figcaption>実行環境とDBの配置</figcaption><div class="pair"><div class="lane"><h4>Phase 3：現在</h4>
+<div class="boundary"><div class="boundary-title">ローカルPC</div>
+<div class="node "><div class="node-title">Node.js</div>
+<div class="node-sub">@hono/node-server</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">Hono</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">Drizzle ORM + pg</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><svg class="icon" aria-hidden="true"><use href="#icon-db"></use></svg><div class="node-title">PostgreSQL</div>
+<div class="node-sub">ローカルDB</div></div></div></div>
+<div class="lane"><h4>Phase 4：移行後</h4>
+<div class="node "><div class="node-title">curl / Postman</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">Cloudflare Access</div>
+<div class="node-sub">APIへのアクセス制限</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="boundary"><div class="boundary-title">Cloudflare Workers</div>
+<div class="node "><div class="node-title">Hono</div>
+<div class="node-sub">DB Middleware・Route Handler</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">Drizzle ORM + pg</div></div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node accent"><div class="node-title">Cloudflare Hyperdrive</div>
+<div class="node-sub">接続プーリング</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><svg class="icon" aria-hidden="true"><use href="#icon-db"></use></svg><div class="node-title">Supabase PostgreSQL</div>
+<div class="node-sub">todos / tags / todo_tags</div></div></div></div>
+<p class="figure-note">Hono・Drizzle ORM・node-postgres（pg）・PostgreSQLは引き続き利用します。
+</p></figure></section>
+<nav class="contents" aria-label="学習項目"><h2>学習項目</h2>
+<ol><li><a href="#chapter1">Cloudflare Workersの基本を確認する</a></li><li><a href="#chapter2">Wranglerを導入し、HonoアプリをWorkers環境に対応させる</a></li><li><a href="#chapter3">HonoアプリをWorkers環境でローカル実行し、ローカルPostgreSQLへの接続を確認する</a></li><li><a href="#chapter4">環境変数・Secretsの扱いを確認する</a></li><li><a href="#chapter5">Supabaseプロジェクトを作成し、PostgreSQLへ接続できるようにする</a></li><li><a href="#chapter6">Cloudflare Workersへデプロイし、外部からAPIを操作する</a></li></ol></nav>
+<section class="chapter" id="chapter1" aria-labelledby="chapter-title-1"><h2 id="chapter-title-1"><span class="chapter-number">01</span>Cloudflare Workersの基本を確認する</h2>
+<div class="materials"><h3>教材</h3>
+<ul><li><a href="https://developers.cloudflare.com/learning-paths/workers/concepts/">Cloudflare — Workers concepts</a></li><li><a href="https://hono.dev/docs/getting-started/cloudflare-workers">Hono — Cloudflare Workers</a></li></ul></div>
+<h3 id="runtime">学習すること</h3>
+<p>Node.jsでサーバーを動かす場合と、Workersで動かす場合の違いを確認します。
+</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">観点</th><th scope="col">Node.js</th><th scope="col">Cloudflare Workers</th></tr></thead><tbody><tr><td>ランタイム</td><td>Node.js</td><td>workerd</td></tr><tr><td>実行方式</td><td>Node.jsプロセス</td><td>V8 Isolate</td></tr><tr><td>ローカル開発</td><td><code>tsx</code> / <code>node</code></td><td><code>wrangler dev</code></td></tr><tr><td>Node.js API</td><td>Node.jsが提供するAPI</td><td>互換機能が対応するAPI</td></tr></tbody></table></div>
+<p class="note">V8 Isolateは、JavaScriptを分離して実行するV8の実行環境です。</p>
+<h3 id="request-flow">HTTPリクエストを処理する仕組み</h3>
+<figure id="request-diagram" class="diagram"><figcaption>リクエストの受付方法</figcaption><div class="pair"><div class="lane"><h4>Node.js</h4>
+<div class="node "><div class="node-title">HTTP Request</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">HTTPサーバー</div>
+<div class="node-sub">@hono/node-serverで起動</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">Hono</div>
+<div class="node-sub">app.fetch()</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">HTTP Response</div></div></div>
+<div class="lane"><h4>Cloudflare Workers</h4>
+<div class="node "><div class="node-title">HTTP Request</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">Cloudflare Workers</div>
+<div class="node-sub">fetchハンドラーを呼び出す</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">Hono</div>
+<div class="node-sub">app.fetch()</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">HTTP Response</div></div></div></div></figure>
+<p>WorkersではHTTPサーバーを起動する処理が不要です。
+Honoの既存のルート処理を利用し、エントリーポイントをWorkers向けに変更します。
+Node.js互換機能は②で設定します。
+</p>
+<p class="outcome"><strong>確認：</strong>公式教材でWorkersの基本とリクエストの処理方法を確認する。
+</p></section>
+<section class="chapter" id="chapter2" aria-labelledby="chapter-title-2"><h2 id="chapter-title-2"><span class="chapter-number">02</span>Wranglerを導入し、HonoアプリをWorkers環境に対応させる</h2>
+<div class="materials"><h3>教材</h3>
+<ul><li><a href="https://hono.dev/docs/getting-started/cloudflare-workers">Hono — Cloudflare Workers</a></li><li><a href="https://developers.cloudflare.com/workers/wrangler/configuration/">Cloudflare — Wrangler Configuration</a></li><li><a href="https://developers.cloudflare.com/workers/languages/typescript/">Cloudflare — TypeScript</a></li></ul></div>
+<h3 id="wrangler-install">2.1 Wranglerの導入</h3>
+<p>既存の<code>backend/</code>に、Workersの開発・デプロイを行うコマンドラインツール（CLI）であるWranglerを導入します。
+</p>
+<div class="code-block"><div class="code-head"><span>Bash</span><span class="example">導入コマンド</span></div>
+<pre><code>cd backend
+npm install -D wrangler</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">コマンド</th><th scope="col">用途</th></tr></thead><tbody><tr><td><code>wrangler dev</code></td><td>ローカル開発</td></tr><tr><td><code>wrangler deploy</code></td><td>デプロイ</td></tr><tr><td><code>wrangler login</code></td><td>Cloudflareへのログイン</td></tr><tr><td><code>wrangler types</code></td><td>型定義の生成</td></tr><tr><td><code>wrangler secret put</code></td><td>Secretsの登録</td></tr><tr><td><code>wrangler tail</code></td><td>デプロイしたWorkerのログ確認</td></tr></tbody></table></div>
+<h3 id="wrangler-config">2.2 Wranglerの設定ファイルを作成する</h3>
+<div class="code-block"><div class="code-head"><span>JSONC<span class="code-file">backend/wrangler.jsonc</span></span><span class="example">設定例</span></div>
+<pre><code>{
+  &quot;$schema&quot;: &quot;node_modules/wrangler/config-schema.json&quot;,
+  &quot;name&quot;: &quot;todo-api&quot;,
+  &quot;main&quot;: &quot;src/index.ts&quot;,
+  &quot;compatibility_date&quot;: &quot;2026-11-27&quot;,
+  &quot;compatibility_flags&quot;: [&quot;nodejs_compat&quot;]
+}</code></pre></div>
+<p class="note">Worker名・日付は例です。
+Hyperdrive Bindingの設定は<a href="#hyperdrive">5.4</a>で追加します。
+</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">設定項目</th><th scope="col">役割</th></tr></thead><tbody><tr><td><code>$schema</code></td><td>エディターでの設定補完・検証</td></tr><tr><td><code>name</code></td><td>Workerの名前</td></tr><tr><td><code>main</code></td><td>エントリーポイント</td></tr><tr><td><code>compatibility_date</code></td><td>ランタイムの互換性動作を指定する日付</td></tr><tr><td><code>compatibility_flags</code></td><td>互換機能の指定。例では<code>pg</code>向けにNode.js互換機能を明示</td></tr></tbody></table></div>
+<h3 id="entrypoint">2.3 Honoの起動処理を変更する</h3>
+<p><code>src/index.ts</code>をWorkersのエントリーポイントとして使います。
+Node.jsのHTTPサーバー起動を廃止し、ローカル実行も<code>wrangler dev</code>に統一します。
+</p>
+<div class="code-pair"><div class="code-block"><div class="code-head"><span>TypeScript<span class="code-file">src/index.ts</span></span><span class="example">変更前の例</span></div>
+<pre><code>import { serve } from &quot;@hono/node-server&quot;;
+
+// Honoアプリの定義
+
+serve(
+  {
+    fetch: app.fetch,
+    port: 3000,
+  },
+  (info) =&gt; {
+    console.log(
+      `Server is running on http://localhost:${info.port}`
+    );
+  },
+);</code></pre></div>
+<div class="code-block"><div class="code-head"><span>TypeScript<span class="code-file">src/index.ts</span></span><span class="example">変更後の例</span></div>
+<pre><code>export default app;</code></pre></div></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">既存の実装</th><th scope="col">対応</th></tr></thead><tbody><tr><td>OpenAPIHono・ルート分割・Validation</td><td>維持する</td></tr><tr><td>OpenAPI / Swagger UI・エラー処理</td><td>維持する</td></tr><tr><td><code>serve()</code>による起動</td><td>Workers向けのエクスポートに変更する</td></tr><tr><td>DB接続</td><td>③のリクエスト単位の管理に変更する</td></tr></tbody></table></div>
+<figure id="folder-diagram" class="diagram"><figcaption>既存構成を維持し、middleware/を追加する</figcaption><ul class="file-tree"><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg><code>backend/</code></div>
+<ul><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg><code>src/</code></div>
+<ul><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><code>index.ts</code><span class="badge change">変更</span></div></li><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg><code>db/</code></div>
+<ul><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><code>client.ts</code><span class="badge change">変更</span></div></li><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><code>schema.ts</code><span class="badge keep">維持</span></div></li></ul></li><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg><code>middleware/</code><span class="badge add">追加</span></div>
+<ul><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><code>db.ts</code><span class="badge add">追加</span></div></li></ul></li><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg><code>routes/</code><span class="badge keep">維持</span></div>
+<ul><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><code>todos.ts</code></div></li><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><code>tags.ts</code></div></li></ul></li><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg><code>schemas/</code><span class="badge keep">維持</span></div></li></ul></li><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg><code>drizzle/</code><span class="badge keep">維持</span></div></li><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-folder"></use></svg><code>tests/</code></div></li><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><code>drizzle.config.ts</code><span class="badge keep">維持</span></div></li><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><code>wrangler.jsonc</code><span class="badge add">追加</span></div></li><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><code>worker-configuration.d.ts</code><span class="badge generated">自動生成</span></div></li><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><code>package.json</code><span class="badge change">変更</span></div></li><li><div class="tree-row"><svg class="icon" aria-hidden="true"><use href="#icon-file"></use></svg><code>tsconfig.json</code></div></li></ul></li></ul>
+<p class="figure-note">追加ファイル名と型定義の配置は例です。
+tests/とtsconfig.jsonは接続方法・型生成の変更による影響を確認します。
+</p></figure>
+<div class="code-block"><div class="code-head"><span>JSON<span class="code-file">backend/package.json</span></span><span class="example">scriptsの変更例</span></div>
+<pre><code>{
+  &quot;scripts&quot;: {
+    &quot;dev&quot;: &quot;wrangler dev&quot;,
+    &quot;deploy&quot;: &quot;wrangler deploy&quot;,
+    &quot;cf-typegen&quot;: &quot;wrangler types&quot;
+  }
+}</code></pre></div>
+<h3 id="dependencies">2.4 依存パッケージとTypeScript設定の確認</h3>
+<div class="table-wrap"><table><thead><tr><th scope="col">確認する場所</th><th scope="col">確認内容</th></tr></thead><tbody><tr><td>ルートの<code>package.json</code></td><td>Hono・OpenAPI・Swagger UI・Zod・Vitestなど、backendでも使う依存の配置</td></tr><tr><td><code>backend/package.json</code></td><td>Wranglerを追加し、<code>@hono/node-server</code>など起動専用の依存の利用箇所を確認</td></tr><tr><td><code>backend/tsconfig.json</code></td><td>Workersの型定義を参照できること</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-head"><span>Bash</span><span class="example">型定義の生成</span></div>
+<pre><code>npx wrangler types</code></pre></div>
+<p>Wrangler設定からWorkersの型定義を生成します。
+Node.jsは引き続きnpm・Drizzle Kit・Vitestなどの実行に利用します。
+</p>
+<p class="outcome"><strong>確認：</strong>Wranglerの設定と型定義を用意し、Honoの起動処理をWorkers向けに変更する。
+</p></section>
+<section class="chapter" id="chapter3" aria-labelledby="chapter-title-3"><h2 id="chapter-title-3"><span class="chapter-number">03</span>HonoアプリをWorkers環境でローカル実行し、ローカルPostgreSQLへの接続を確認する</h2>
+<div class="materials"><h3>教材</h3>
+<ul><li><a href="https://developers.cloudflare.com/workers/local-development/">Cloudflare — Local Development</a></li><li><a href="https://developers.cloudflare.com/workers/databases/connecting-to-databases/">Cloudflare — Connect to databases</a></li><li><a href="https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-drivers-and-libraries/drizzle-orm/">Cloudflare — Drizzle ORM / Hyperdrive</a></li><li><a href="https://hono.dev/docs/guides/middleware">Hono — Middleware</a></li><li><a href="https://hono.dev/docs/api/context#set-get">Hono — Context</a></li></ul></div>
+<h3 id="local-start">3.1 WorkersランタイムでHonoを起動する</h3>
+<div class="code-block"><div class="code-head"><span>Bash</span><span class="example">ローカル起動</span></div>
+<pre><code>npx wrangler dev</code></pre></div>
+<p>ローカルのworkerdで実行します。
+まずDBを使わないエンドポイントを確認します。
+</p>
+<div class="code-block"><div class="code-head"><span>Bash</span><span class="example">API確認例</span></div>
+<pre><code>curl http://localhost:8787/doc</code></pre></div>
+<p>ブラウザでは<a href="http://localhost:8787/swagger"><code>http://localhost:8787/swagger</code></a>を開きます。
+パス・ポート番号は既存の設定に合わせます。
+</p>
+<h3 id="db-middleware">3.2 DB接続の実装をWorkersに対応させる</h3>
+<p>Handler（リクエストを処理する関数）の前後で動くMiddlewareに、DB接続の開始と終了をまとめます。
+DBはリクエスト単位の値を保持するHonoのContextを通じて各Handlerに渡します。
+接続済みのClientはリクエスト間で共有しません。
+</p>
+<div class="code-block"><div class="code-head"><span>TypeScript<span class="code-file">src/db/client.ts</span></span><span class="example">変更前の例</span></div>
+<pre><code>import &quot;dotenv/config&quot;;
+import { drizzle } from &quot;drizzle-orm/node-postgres&quot;;
+
+export const db = drizzle(process.env.DATABASE_URL!);</code></pre></div>
+<figure id="middleware-diagram" class="diagram"><figcaption>1リクエストのDB接続管理</figcaption><div class="request-label">HTTP Request</div>
+<ol class="sequence"><li class="sequence-step "><div class="step-role"><span>01</span>Middleware</div>
+<div class="node "><div class="node-title">Clientを生成して接続する</div>
+<div class="node-sub">Hyperdrive Bindingを利用</div></div></li><li class="sequence-step "><div class="step-role"><span>02</span>Middleware</div>
+<div class="node "><div class="node-title">Drizzleを生成し、Contextに設定する</div>
+<div class="node-sub"><code>c.set(&quot;db&quot;, db)</code></div></div></li><li class="sequence-step handler"><div class="step-role"><span>03</span>Route Handler</div>
+<div class="node "><div class="node-title">Contextから取得してDBを操作する</div>
+<div class="node-sub"><code>c.get(&quot;db&quot;)</code></div></div></li><li class="sequence-step "><div class="step-role"><span>04</span>Middleware</div>
+<div class="node "><div class="node-title">Handlerの処理後、接続を終了する</div>
+<div class="node-sub"><code>finally → client.end()</code></div></div></li></ol>
+<div class="request-label">HTTP Response</div></figure>
+<div class="code-block"><div class="code-head"><span>TypeScript<span class="code-file">src/db/client.ts</span></span><span class="example">実装例</span></div>
+<pre><code>import { Client } from &quot;pg&quot;;
+import { drizzle } from &quot;drizzle-orm/node-postgres&quot;;
+import * as schema from &quot;./schema.js&quot;;
+
+export const createDb = (client: Client) =&gt; drizzle(client, { schema });
+export type Db = ReturnType&lt;typeof createDb&gt;;
+export type AppEnv = {
+  Bindings: Env;
+  Variables: { db: Db };
+};</code></pre></div>
+<p class="note"><code>Env</code>は<code>wrangler types</code>で生成する型の例です。
+</p>
+<div class="code-block"><div class="code-head"><span>TypeScript<span class="code-file">src/middleware/db.ts</span></span><span class="example">実装例</span></div>
+<pre><code>import { createMiddleware } from &quot;hono/factory&quot;;
+import { Client } from &quot;pg&quot;;
+import { createDb, type AppEnv } from &quot;../db/client.js&quot;;
+
+export const dbMiddleware = createMiddleware&lt;AppEnv&gt;(async (c, next) =&gt; {
+  const client = new Client({
+    connectionString: c.env.HYPERDRIVE.connectionString,
+  });
+  try {
+    await client.connect();
+    c.set(&quot;db&quot;, createDb(client));
+    await next();
+  } finally {
+    await client.end();
+  }
+});</code></pre></div>
+<p>DBを使う子ルートで、Handlerより前にMiddlewareを登録します。
+TODO / Tagの両方に同じ型を適用します。
+</p>
+<div class="code-block"><div class="code-head"><span>TypeScript<span class="code-file">src/routes/todos.ts</span></span><span class="example">登録部分の例</span></div>
+<pre><code>import { OpenAPIHono } from &quot;@hono/zod-openapi&quot;;
+import type { AppEnv } from &quot;../db/client.js&quot;;
+import { dbMiddleware } from &quot;../middleware/db.js&quot;;
+
+const todosRoute = new OpenAPIHono&lt;AppEnv&gt;();
+todosRoute.use(&quot;*&quot;, dbMiddleware);
+
+export default todosRoute;</code></pre></div>
+<div class="code-block"><div class="code-head"><span>TypeScript<span class="code-file">既存Handlerの内部</span></span><span class="example">DB取得方法の変更例</span></div>
+<pre><code>const db = c.get(&quot;db&quot;);
+const rows = await db.select().from(todos);
+return c.json(rows);</code></pre></div>
+<div class="code-block"><div class="code-head"><span>TypeScript<span class="code-file">src/index.ts</span></span><span class="example">ルート登録の例</span></div>
+<pre><code>const app = new OpenAPIHono&lt;AppEnv&gt;();
+app.route(&quot;/todos&quot;, todosRoute);
+app.route(&quot;/tags&quot;, tagsRoute);
+export default app;</code></pre></div>
+<p class="note">コードは接続管理に関わる部分の例です。
+既存のOpenAPI定義・Validation・レスポンス処理に組み込みます。
+DB操作はHandler内で完了させ、応答後の処理へClientを渡しません。
+</p>
+<h3 id="local-db">3.3 ローカルPostgreSQLへの接続を確認する</h3>
+<p>④の<code>.env</code>設定を用意してから接続を確認します。
+</p>
+<figure id="local-diagram" class="diagram"><figcaption>ローカル開発の接続経路</figcaption><div class="boundary"><div class="boundary-title">ローカルPC</div>
+<div class="node "><div class="node-title">wrangler dev</div>
+<div class="node-sub">Hono / workerd</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">DB Middleware</div>
+<div class="node-sub">Drizzle ORM + pg</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">HYPERDRIVE Binding</div>
+<div class="node-sub">Wranglerのローカル接続設定</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><svg class="icon" aria-hidden="true"><use href="#icon-db"></use></svg><div class="node-title">PostgreSQL</div>
+<div class="node-sub">ローカルDB</div></div></div>
+<p class="figure-note">ローカル接続では、Cloudflare上のHyperdriveを経由しません。
+</p></figure>
+<div class="code-block"><div class="code-head"><span>Bash</span><span class="example">接続確認例</span></div>
+<pre><code>curl http://localhost:8787/todos
+curl http://localhost:8787/tags</code></pre></div>
+<ul><li>TODO / TagのCRUD（作成、取得、更新、削除）が動き、ローカルDBに結果が保存されることを確認する。</li><li>既存のVitestでDBを取得・モックしている箇所を見直し、テストを実行する。</li></ul>
+<p class="outcome"><strong>確認：</strong>Workersランタイム上で、ローカルPostgreSQLを利用したAPIが動く。
+</p></section>
+<section class="chapter" id="chapter4" aria-labelledby="chapter-title-4"><h2 id="chapter-title-4"><span class="chapter-number">04</span>環境変数・Secretsの扱いを確認する</h2>
+<div class="materials"><h3>教材</h3>
+<ul><li><a href="https://developers.cloudflare.com/workers/configuration/environment-variables/">Cloudflare — Environment variables</a></li><li><a href="https://developers.cloudflare.com/workers/configuration/secrets/">Cloudflare — Secrets</a></li><li><a href="https://developers.cloudflare.com/workers/local-development/environment-variables/">Cloudflare — Local development environment variables</a></li><li><a href="https://developers.cloudflare.com/hyperdrive/configuration/local-development/">Cloudflare — Hyperdrive local development</a></li><li><a href="https://developers.cloudflare.com/workers/wrangler/system-environment-variables/">Cloudflare — Wrangler system environment variables</a></li></ul></div>
+<h3 id="bindings">4.1 WorkersのBindingsを理解する</h3>
+<p>Bindingは、Workersに設定値や外部リソースを結び付ける仕組みです。
+Honoでは<code>c.env</code>から参照します。
+</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">種類</th><th scope="col">用途</th></tr></thead><tbody><tr><td>Variables</td><td>秘密ではない文字列・JSONの設定</td></tr><tr><td>Secrets</td><td>APIキーなどの秘密情報</td></tr><tr><td>Resource Bindings</td><td>Hyperdriveなどの外部リソース</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-head"><span>TypeScript<span class="code-file">Hono API</span></span><span class="example">参照例</span></div>
+<pre><code>c.env.HYPERDRIVE.connectionString</code></pre></div>
+<h3 id="local-env">4.2 ローカル開発時の設定</h3>
+<p>既存の<code>.env</code>を維持します。
+</p>
+<div class="code-block"><div class="code-head"><span>dotenv<span class="code-file">backend/.env</span></span><span class="example">値はすべて例</span></div>
+<pre><code>DATABASE_URL=&quot;postgresql://user:password@localhost:5432/todo&quot;
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=&quot;postgresql://user:password@localhost:5432/todo&quot;</code></pre></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">変数</th><th scope="col">読み込むツール</th><th scope="col">用途</th></tr></thead><tbody><tr><td><code>DATABASE_URL</code></td><td>Drizzle Kit / dotenv</td><td>migrationの接続先</td></tr><tr><td><code>CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE</code></td><td>Wrangler</td><td>ローカルWorkersのDB接続先</td></tr></tbody></table></div>
+<p class="note">ローカル接続用変数名の末尾<code>HYPERDRIVE</code>はBinding名に合わせます。
+<code>.dev.vars</code>は追加しません。
+存在する場合、WranglerのWorker用環境変数では<code>.env</code>より優先されます。
+</p>
+<div class="code-block"><div class="code-head"><span>gitignore<span class="code-file">.gitignore</span></span><span class="example">除外設定例</span></div>
+<pre><code>.env
+.env.*
+!.env.example</code></pre></div>
+<p><code>.env.example</code>にはダミー値のみを記載します。
+③の接続確認と合わせて設定します。
+</p>
+<h3 id="deployed-env">4.3 デプロイ環境の設定とSecrets</h3>
+<figure id="environment-diagram" class="diagram"><figcaption>ローカルとデプロイ環境の使い分け</figcaption><div class="pair"><div class="lane"><h4>ローカル開発</h4>
+<div class="node "><div class="node-title">wrangler dev</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">.env</div>
+<div class="node-sub">Wranglerのローカル接続用変数</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">HYPERDRIVE Binding</div>
+<div class="node-sub">ローカル接続先を提供</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><svg class="icon" aria-hidden="true"><use href="#icon-db"></use></svg><div class="node-title">ローカルPostgreSQL</div></div></div>
+<div class="lane"><h4>デプロイ環境</h4>
+<div class="node "><div class="node-title">Cloudflare Workers</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">HYPERDRIVE Binding</div>
+<div class="node-sub">wrangler.jsoncで関連付け</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node accent"><div class="node-title">Cloudflare Hyperdrive</div>
+<div class="node-sub">SupabaseのDB認証情報を管理</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><svg class="icon" aria-hidden="true"><use href="#icon-db"></use></svg><div class="node-title">Supabase PostgreSQL</div></div></div></div>
+<p class="figure-note">APIはどちらもc.env.HYPERDRIVEを参照します。
+Drizzle Kitは別途、DATABASE_URLを使って接続します。
+</p></figure>
+<div class="table-wrap"><table><thead><tr><th scope="col">情報</th><th scope="col">管理場所</th><th scope="col">Git管理</th></tr></thead><tbody><tr><td>ローカルDB・migration用の接続情報</td><td><code>.env</code> / ローカルの環境変数</td><td>しない</td></tr><tr><td>SupabaseのDB認証情報</td><td>Hyperdrive</td><td>しない</td></tr><tr><td>Hyperdrive ID・Binding名</td><td><code>wrangler.jsonc</code></td><td>する</td></tr><tr><td>Worker名・互換性日付</td><td><code>wrangler.jsonc</code></td><td>する</td></tr></tbody></table></div>
+<p>DB認証情報はHyperdrive側で管理するため、Workerへ<code>DATABASE_URL</code>をSecretとして登録する必要はありません。
+Secretsの一般的な登録方法も確認します。
+</p>
+<div class="code-block"><div class="code-head"><span>Bash</span><span class="example">Secretsの一般例・DB接続には使用しない</span></div>
+<pre><code>npx wrangler secret put &lt;SECRET_NAME&gt;</code></pre></div>
+<p class="outcome"><strong>確認：</strong>ローカルとデプロイ環境の接続情報を分離し、認証情報をソースコード・ログ・HTTPレスポンスに含めずに扱う。
+</p></section>
+<section class="chapter" id="chapter5" aria-labelledby="chapter-title-5"><h2 id="chapter-title-5"><span class="chapter-number">05</span>Supabaseプロジェクトを作成し、PostgreSQLへ接続できるようにする</h2>
+<div class="materials"><h3>教材</h3>
+<ul><li><a href="https://supabase.com/docs/guides/database/overview">Supabase — Database</a></li><li><a href="https://supabase.com/docs/guides/database/connecting-to-postgres">Supabase — Connect to your database</a></li><li><a href="https://orm.drizzle.team/docs/migrations">Drizzle — Migrations</a></li><li><a href="https://developers.cloudflare.com/workers/databases/connecting-to-databases/">Cloudflare — Connect to databases</a></li><li><a href="https://developers.cloudflare.com/hyperdrive/examples/connect-to-postgres/postgres-database-providers/supabase/">Cloudflare — Hyperdrive / Supabase</a></li></ul></div>
+<h3 id="supabase">5.1 SupabaseのDBを用意する</h3>
+<p>Supabaseプロジェクトを作成し、クラウド上のPostgreSQLを用意します。
+APIのDB操作は引き続きDrizzle ORMとnode-postgresで実装します。
+</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Supabaseの機能</th><th scope="col">今回の扱い</th></tr></thead><tbody><tr><td>PostgreSQL</td><td>利用する</td></tr><tr><td>Authentication</td><td>Phase 6で利用する</td></tr><tr><td>Storage / Realtime / Edge Functions</td><td>今回の対象外</td></tr></tbody></table></div>
+<h3 id="postgres-connections">5.2 PostgreSQLへの接続方式を理解する</h3>
+<div class="table-wrap"><table><thead><tr><th scope="col">接続方式</th><th scope="col">接続の扱い</th></tr></thead><tbody><tr><td>Direct connection</td><td>PostgreSQLへ直接接続</td></tr><tr><td>Session pooler</td><td>セッション単位で接続を管理</td></tr><tr><td>Transaction pooler</td><td>トランザクション単位で接続を再利用</td></tr></tbody></table></div>
+<p>接続情報のホスト名、ポート、DB名、ユーザー、パスワードと、TLSによる暗号化、接続数の制限を確認します。
+SupabaseのDirect connectionは標準ではIPv6を利用します。
+ローカルPCから接続できない場合は、migration用にSession poolerなどの対応する接続先を確認します。
+</p>
+<p class="note">TCPは通信の接続を、TLSは通信の暗号化を扱います。</p>
+<h3 id="migration">5.3 Drizzle Kitでmigrationを適用する</h3>
+<p>migrationは、DBのテーブルや制約などの変更を履歴に沿って適用する作業です。
+既存の<code>drizzle/</code>と<code>src/db/schema.ts</code>を利用します。
+Drizzle KitはローカルのNode.js上で実行します。
+</p>
+<div class="code-block"><div class="code-head"><span>TypeScript<span class="code-file">backend/drizzle.config.ts</span></span><span class="example">設定例</span></div>
+<pre><code>import &quot;dotenv/config&quot;;
+import { defineConfig } from &quot;drizzle-kit&quot;;
+
+export default defineConfig({
+  out: &quot;./drizzle&quot;,
+  schema: &quot;./src/db/schema.ts&quot;,
+  dialect: &quot;postgresql&quot;,
+  dbCredentials: {
+    url: process.env.DATABASE_URL!,
+  },
+  schemaFilter: [&quot;public&quot;],
+});</code></pre></div>
+<p><code>DATABASE_URL</code>を対象のSupabaseに指定し、接続先を確認してから実行します。
+ローカル用<code>.env</code>を維持し、実行時の環境変数で接続先を切り替える方法があります。
+</p>
+<div class="code-block"><div class="code-head"><span>Bash</span><span class="example">migrationの適用</span></div>
+<pre><code>npx drizzle-kit migrate</code></pre></div>
+<figure id="migration-diagram" class="diagram"><figcaption>既存migrationからテーブル構造を作成する</figcaption><div class="node "><div class="node-title">既存のmigrationファイル</div>
+<div class="node-sub">drizzle/</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">Drizzle Kit</div>
+<div class="node-sub">drizzle-kit migrate</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="boundary"><div class="boundary-title">Supabase PostgreSQL</div>
+<div class="table-nodes"><div class="node "><svg class="icon" aria-hidden="true"><use href="#icon-table"></use></svg><div class="node-title">todos</div></div>
+<div class="node "><svg class="icon" aria-hidden="true"><use href="#icon-table"></use></svg><div class="node-title">tags</div></div>
+<div class="node "><svg class="icon" aria-hidden="true"><use href="#icon-table"></use></svg><div class="node-title">todo_tags</div></div></div></div>
+<p class="figure-note"><strong>移行するのはテーブル構造のみ。
+</strong>ローカルの既存レコードは移行しません。
+</p></figure>
+<p>Supabase側で次の内容を照合します。
+</p>
+<ul><li><code>todos</code> / <code>tags</code> / <code>todo_tags</code>の各テーブル</li><li>主キー・外部キー、NOT NULL制約、デフォルト値などのschema定義</li></ul>
+<p class="note">既存migrationにデータ操作が含まれていないか、適用前に確認します。
+<code>pg_dump</code> / <code>pg_restore</code>によるレコードの移行は行いません。
+</p>
+<h3 id="hyperdrive">5.4 Hyperdriveを導入する</h3>
+<p>HyperdriveはPostgreSQLへの接続を最適化するサービスです。
+コネクションプーリングによりDB接続を再利用し、接続確立の負担を減らします。
+直接接続との違いを確認し、今回のAPIではHyperdrive経由で接続します。
+</p>
+<figure id="hyperdrive-diagram" class="diagram"><figcaption>直接接続とHyperdrive経由の違い</figcaption><div class="pair"><div class="lane"><h4>直接接続</h4>
+<div class="node "><div class="node-title">Cloudflare Workers</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">Drizzle ORM + pg</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg><span>TCP接続</span></div>
+<div class="node "><svg class="icon" aria-hidden="true"><use href="#icon-db"></use></svg><div class="node-title">Supabase PostgreSQL</div></div></div>
+<div class="lane"><h4>今回利用する構成</h4>
+<div class="node "><div class="node-title">Cloudflare Workers</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><div class="node-title">Drizzle ORM + pg</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node accent"><div class="node-title">Cloudflare Hyperdrive</div>
+<div class="node-sub">接続プーリング・接続の最適化</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node "><svg class="icon" aria-hidden="true"><use href="#icon-db"></use></svg><div class="node-title">Supabase PostgreSQL</div></div></div></div></figure>
+<ol class="instructions"><li>SupabaseでDB接続情報を確認する。Hyperdriveの接続先にはDirect connectionを使う。</li><li>Cloudflare DashboardのHyperdriveで設定を作成し、接続情報を登録する。</li><li>Hyperdrive IDを<code>wrangler.jsonc</code>へ設定する。</li><li><code>npx wrangler types</code>を実行し、Bindingに対応した型を生成する。</li></ol>
+<div class="code-block"><div class="code-head"><span>JSONC<span class="code-file">backend/wrangler.jsonc</span></span><span class="example">2.2の設定に追加する例</span></div>
+<pre><code>{
+  &quot;hyperdrive&quot;: [
+    {
+      &quot;binding&quot;: &quot;HYPERDRIVE&quot;,
+      &quot;id&quot;: &quot;&lt;作成したHyperdriveのID&gt;&quot;
+    }
+  ]
+}</code></pre></div>
+<p class="note">Binding名とIDは例です。
+Hyperdriveの接続先と、ローカルPCから実行するmigrationの接続先は別に設定します。
+</p>
+<h3 id="supabase-check">5.5 WorkersからSupabaseへの接続確認</h3>
+<p>ローカル接続用環境変数をSupabase向けに切り替え、TODO / TagのCRUDを確認します。
+</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">実行環境</th><th scope="col">接続先・経路</th><th scope="col">確認すること</th></tr></thead><tbody><tr><td>ローカルWorkers</td><td>ローカルPostgreSQLへ直接接続</td><td>③で既存APIの動作を確認</td></tr><tr><td>ローカルWorkers</td><td>Supabase PostgreSQLへ直接接続</td><td>クラウドDBへの接続とCRUDを確認</td></tr><tr><td>デプロイしたWorkers</td><td>Hyperdrive経由でSupabaseへ接続</td><td>⑥でデプロイ環境の動作を確認</td></tr></tbody></table></div>
+<p>ローカル接続ではHyperdriveのプーリング・クエリキャッシュは動作しません。
+確認後はローカルDB向けの設定へ戻します。
+操作例は③、デプロイ後の確認は⑥を参照します。
+</p>
+<p class="outcome"><strong>確認：</strong>Supabaseにテーブル構造を作成し、Workersランタイムから操作する。
+</p></section>
+<section class="chapter" id="chapter6" aria-labelledby="chapter-title-6"><h2 id="chapter-title-6"><span class="chapter-number">06</span>Cloudflare Workersへデプロイし、外部からAPIを操作する</h2>
+<div class="materials"><h3>教材</h3>
+<ul><li><a href="https://developers.cloudflare.com/workers/get-started/guide/">Cloudflare — Get started</a></li><li><a href="https://developers.cloudflare.com/workers/wrangler/commands/">Cloudflare — Wrangler Commands</a></li><li><a href="https://developers.cloudflare.com/workers/configuration/routing/workers-dev/#manage-access-to-workersdev">Cloudflare — workers.devのアクセス管理</a></li><li><a href="https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/">Cloudflare Access — Service tokens</a></li></ul></div>
+<h3 id="login">6.1 Cloudflareへのログイン</h3>
+<p>Cloudflareアカウントを用意し、Wranglerでログインします。
+</p>
+<div class="code-block"><div class="code-head"><span>Bash</span><span class="example">ログイン</span></div>
+<pre><code>npx wrangler login</code></pre></div>
+<h3 id="deploy">6.2 デプロイ</h3>
+<p>Hyperdrive Bindingの設定を確認してデプロイし、次の6.3でアクセス制限を設定してからCRUDを確認します。
+</p>
+<div class="code-block"><div class="code-head"><span>Bash</span><span class="example">デプロイ</span></div>
+<pre><code>npx wrangler deploy</code></pre></div>
+<p>デプロイ先URLの例：<code>https://todo-api.&lt;subdomain&gt;.workers.dev</code>。
+実際のURLはWranglerの出力で確認します。
+</p>
+<h3 id="access">6.3 Cloudflare Accessを設定し、外部からAPIを操作する</h3>
+<p>Cloudflare Accessで開発中APIへのアクセスを制限します。
+Workersの設定画面で対象の<code>workers.dev</code> URLにAccessを有効にします。
+</p>
+<figure id="access-diagram" class="diagram"><figcaption>Accessによる許可・拒否</figcaption><div class="node "><div class="node-title">ブラウザ / curl / Postman</div></div>
+<div class="connector" aria-hidden="true"><svg viewBox="0 0 24 28"><path d="M12 2v22m-7-7 7 7 7-7"/></svg></div>
+<div class="node accent"><div class="node-title">Cloudflare Access</div>
+<div class="node-sub">ポリシーと資格情報を確認</div></div>
+<div class="branch-lines" aria-hidden="true"><span>↓</span><span>↓</span></div>
+<div class="pair branch"><div><div class="node allowed"><div class="node-title">許可</div>
+<div class="node-sub">Cloudflare Workers / Hono API</div></div></div>
+<div><div class="node denied"><div class="node-title">拒否</div>
+<div class="node-sub">APIを実行せず、アクセスを拒否</div></div></div></div></figure>
+<ol class="instructions"><li>ブラウザ用には、アクセスを許可する対象を絞ったAllowポリシーを設定する。</li><li>curl / Postman用には、機械からのアクセスを認証するService Tokenを作成し、対象Tokenを許可するService Authポリシーを設定する。</li><li>デプロイ用URLとPreview URLを区別し、利用するURLが保護されていることを確認する。</li></ol>
+<p>以下は、シェルの環境変数にデプロイ先URLとService TokenのClient ID・Client Secretを設定済みとした例です。
+Postmanでも同じヘッダーを設定します。
+</p>
+<div class="code-block"><div class="code-head"><span>Bash<span class="code-file">Service Tokenを使うリクエスト</span></span><span class="example">操作例</span></div>
+<pre><code>curl &quot;$API_URL/doc&quot; \
+  -H &quot;CF-Access-Client-Id: $ACCESS_CLIENT_ID&quot; \
+  -H &quot;CF-Access-Client-Secret: $ACCESS_CLIENT_SECRET&quot;
+
+curl &quot;$API_URL/todos&quot; \
+  -H &quot;CF-Access-Client-Id: $ACCESS_CLIENT_ID&quot; \
+  -H &quot;CF-Access-Client-Secret: $ACCESS_CLIENT_SECRET&quot;
+
+curl -X POST &quot;$API_URL/todos&quot; \
+  -H &quot;CF-Access-Client-Id: $ACCESS_CLIENT_ID&quot; \
+  -H &quot;CF-Access-Client-Secret: $ACCESS_CLIENT_SECRET&quot; \
+  -H &quot;Content-Type: application/json&quot; \
+  -d &#x27;{&quot;user_id&quot;:1,&quot;title&quot;:&quot;Cloudflare Workersの動作確認&quot;}&#x27;</code></pre></div>
+<p class="note">POSTの本文と<code>user_id</code>は例です。
+既存のValidation・テーブル定義に合わせます。
+外部キーで参照するレコードが必要な場合は、先に用意します。
+保存結果はSupabaseのTable Editorなどで照合します。
+</p>
+<div class="checklist" id="access-checks"><div class="check-head"><strong>Accessの動作確認</strong><output aria-live="polite">0 / 3</output></div><fieldset><legend class="sr-only">Accessの動作確認</legend><label><input type="checkbox" id="access-checks-0-0"><span>許可したブラウザ利用者がAPIへアクセスできる</span></label><label><input type="checkbox" id="access-checks-0-1"><span>有効なService Tokenでcurl / Postmanから操作できる</span></label><label><input type="checkbox" id="access-checks-0-2"><span>資格情報なし・無効なTokenではAPIのデータを取得・変更できない</span></label></fieldset><button class="reset" type="button">チェックをリセット</button></div>
+<p>Accessによる拒否と、Honoが返すValidation Errorや404を区別します。
+ユーザーごとのTODO操作制限はPhase 6のSupabase Authで扱います。
+Phase 5のReactとの接続方法は別途整理し、Service Tokenの秘密情報はフロントエンドへ埋め込みません。
+SupabaseのData APIの公開範囲はAccessとは別に確認します。
+</p>
+<h3 id="api-check">6.4 API全体の動作確認</h3>
+<p>Phase 3で実装したAPIがデプロイ環境でも動くことを確認します。
+</p>
+<div class="checklist" id="api-checks"><div class="check-head"><strong>API動作確認チェックリスト</strong><output aria-live="polite">0 / 17</output></div><fieldset><legend>TODO CRUD</legend><label><input type="checkbox" id="api-checks-0-0"><span>TODO一覧取得</span></label><label><input type="checkbox" id="api-checks-0-1"><span>TODO単体取得</span></label><label><input type="checkbox" id="api-checks-0-2"><span>TODO作成</span></label><label><input type="checkbox" id="api-checks-0-3"><span>TODO更新</span></label><label><input type="checkbox" id="api-checks-0-4"><span>TODO削除</span></label></fieldset><fieldset><legend>Tag CRUD</legend><label><input type="checkbox" id="api-checks-1-0"><span>Tag一覧取得</span></label><label><input type="checkbox" id="api-checks-1-1"><span>Tag単体取得</span></label><label><input type="checkbox" id="api-checks-1-2"><span>Tag作成</span></label><label><input type="checkbox" id="api-checks-1-3"><span>Tag更新</span></label><label><input type="checkbox" id="api-checks-1-4"><span>Tag削除</span></label></fieldset><fieldset><legend>その他のAPI機能</legend><label><input type="checkbox" id="api-checks-2-0"><span>TODOへのTag付与・解除</span></label><label><input type="checkbox" id="api-checks-2-1"><span>Tagによる絞り込み</span></label><label><input type="checkbox" id="api-checks-2-2"><span>未完了フィルター</span></label><label><input type="checkbox" id="api-checks-2-3"><span>期日順・作成日時順の並び替え</span></label><label><input type="checkbox" id="api-checks-2-4"><span>Validation Error</span></label><label><input type="checkbox" id="api-checks-2-5"><span>Not FoundなどのError Response</span></label><label><input type="checkbox" id="api-checks-2-6"><span>OpenAPI / Swagger UI</span></label></fieldset><button class="reset" type="button">チェックをリセット</button></div>
+<h3 id="logs">6.5 デプロイ環境のエラー・ログを確認する</h3>
+<div class="code-block"><div class="code-head"><span>Bash</span><span class="example">デプロイ環境のログ確認</span></div>
+<pre><code>npx wrangler tail</code></pre></div>
+<p>エラーが発生した場合は、HTTPレスポンスとWorkerのログを照合し、Handlerの処理とDB接続のどこで失敗したかを確認します。
+</p>
+<p class="outcome"><strong>確認：</strong>Accessで保護したHono APIからSupabaseを操作し、デプロイ環境のログを確認する。
+</p></section>
+<section id="completion"><h2>Phase 4の完了条件</h2>
+<div class="checklist" id="completion-checks"><div class="check-head"><strong>Phase 4 学習進捗</strong><output aria-live="polite">0 / 13</output></div><fieldset><legend class="sr-only">Phase 4 学習進捗</legend><label><input type="checkbox" id="completion-checks-0-0"><span>Cloudflare Workersの基本を公式教材で確認した</span></label><label><input type="checkbox" id="completion-checks-0-1"><span>Wranglerの基本的なコマンドと設定を確認した</span></label><label><input type="checkbox" id="completion-checks-0-2"><span>HonoアプリをWorkers環境で起動できる</span></label><label><input type="checkbox" id="completion-checks-0-3"><span>WorkersからローカルPostgreSQLに接続できる</span></label><label><input type="checkbox" id="completion-checks-0-4"><span>.env・Binding・Secretsを用途に応じて使い分けられる</span></label><label><input type="checkbox" id="completion-checks-0-5"><span>SupabaseのPostgreSQLを用意できる</span></label><label><input type="checkbox" id="completion-checks-0-6"><span>Drizzle Kitでテーブル構造のみを移行できる</span></label><label><input type="checkbox" id="completion-checks-0-7"><span>Middlewareでリクエスト単位にDB接続を管理できる</span></label><label><input type="checkbox" id="completion-checks-0-8"><span>WorkersからHyperdrive経由でSupabase PostgreSQLに接続できる</span></label><label><input type="checkbox" id="completion-checks-0-9"><span>Hono APIをCloudflare Workersへデプロイできる</span></label><label><input type="checkbox" id="completion-checks-0-10"><span>デプロイしたAPIで全CRUD・絞り込み・並び替えが動く</span></label><label><input type="checkbox" id="completion-checks-0-11"><span>既存の自動テストが通る</span></label><label><input type="checkbox" id="completion-checks-0-12"><span>デプロイ環境のログを確認できる</span></label></fieldset><button class="reset" type="button">チェックをリセット</button></div></section>
+<footer>チェック状態はページを開いている間のみ保持します。<br>教材確認日：2026年11月27日。</footer>
+</main>
+<script>document.querySelectorAll('.checklist').forEach(list => {
+  const boxes = [...list.querySelectorAll('input[type="checkbox"]')];
+  const update = () => {
+    list.querySelector('output').textContent = `${boxes.filter(box => box.checked).length} / ${boxes.length}`;
+  };
+  list.addEventListener('change', update);
+  list.querySelector('.reset').addEventListener('click', () => {
+    boxes.forEach(box => { box.checked = false; });
+    update();
+  });
+  update();
+});</script>
+</body>
+</html>
