@@ -1,10 +1,10 @@
 {
+  "version": "8",
   "dialect": "postgres",
-  "id": "f56bbc86-f029-47aa-8adb-95c37cc17be1",
+  "id": "0f10451b-3b58-42ec-b575-e4417cbbd55a",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
-  "version": "8",
   "ddl": [
     {
       "isRlsEnabled": false,
@@ -32,19 +32,71 @@
       "default": null,
       "generated": null,
       "identity": {
-        "type": "byDefault",
-        "name": "todos_id_seq",
+        "type": "always",
+        "name": "tags_id_seq",
         "increment": "1",
+        "startWith": "1",
         "minValue": "1",
         "maxValue": "2147483647",
-        "startWith": "1",
-        "cycle": false,
-        "cache": 1
+        "cache": 1,
+        "cycle": false
       },
       "name": "id",
       "entityType": "columns",
       "schema": "public",
-      "table": "todos"
+      "table": "tags"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "user_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "tags"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "name",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "tags"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "tags"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "tags"
     },
     {
       "type": "integer",
@@ -66,28 +118,6 @@
       "dimensions": 0,
       "default": null,
       "generated": null,
-      "identity": {
-        "type": "byDefault",
-        "name": "tags_id_seq",
-        "increment": "1",
-        "minValue": "1",
-        "maxValue": "2147483647",
-        "startWith": "1",
-        "cycle": false,
-        "cache": 1
-      },
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "tags"
-    },
-    {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
       "identity": null,
       "name": "tag_id",
       "entityType": "columns",
@@ -101,11 +131,20 @@
       "dimensions": 0,
       "default": null,
       "generated": null,
-      "identity": null,
-      "name": "user_id",
+      "identity": {
+        "type": "always",
+        "name": "todos_id_seq",
+        "increment": "1",
+        "startWith": "1",
+        "minValue": "1",
+        "maxValue": "2147483647",
+        "cache": 1,
+        "cycle": false
+      },
+      "name": "id",
       "entityType": "columns",
       "schema": "public",
-      "table": "tags"
+      "table": "todos"
     },
     {
       "type": "integer",
@@ -119,19 +158,6 @@
       "entityType": "columns",
       "schema": "public",
       "table": "todos"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "name",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "tags"
     },
     {
       "type": "text",
@@ -160,32 +186,6 @@
       "table": "todos"
     },
     {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "CURRENT_TIMESTAMP",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "tags"
-    },
-    {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "CURRENT_TIMESTAMP",
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "tags"
-    },
-    {
       "type": "date",
       "typeSchema": null,
       "notNull": false,
@@ -203,7 +203,7 @@
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": "CURRENT_TIMESTAMP",
+      "default": "now()",
       "generated": null,
       "identity": null,
       "name": "created_at",
@@ -216,7 +216,7 @@
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": "CURRENT_TIMESTAMP",
+      "default": "now()",
       "generated": null,
       "identity": null,
       "name": "updated_at",
@@ -225,7 +225,24 @@
       "table": "todos"
     },
     {
-      "nameExplicit": true,
+      "nameExplicit": false,
+      "columns": [
+        "todo_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "todos",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "todo_tags_todo_id_todos_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "todo_tags"
+    },
+    {
+      "nameExplicit": false,
       "columns": [
         "tag_id"
       ],
@@ -236,44 +253,17 @@
       ],
       "onUpdate": "NO ACTION",
       "onDelete": "NO ACTION",
-      "name": "todo_tags_tag_id_fkey",
+      "name": "todo_tags_tag_id_tags_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "todo_tags"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        "todo_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "todos",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "todo_tags_todo_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "todo_tags"
-    },
-    {
-      "columns": [
-        "id"
-      ],
-      "nameExplicit": true,
-      "name": "todos_pkey",
-      "entityType": "pks",
-      "schema": "public",
-      "table": "todos"
     },
     {
       "columns": [
         "todo_id",
         "tag_id"
       ],
-      "nameExplicit": true,
+      "nameExplicit": false,
       "name": "todo_tags_pkey",
       "entityType": "pks",
       "schema": "public",
@@ -283,11 +273,21 @@
       "columns": [
         "id"
       ],
-      "nameExplicit": true,
+      "nameExplicit": false,
       "name": "tags_pkey",
-      "entityType": "pks",
       "schema": "public",
-      "table": "tags"
+      "table": "tags",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "todos_pkey",
+      "schema": "public",
+      "table": "todos",
+      "entityType": "pks"
     }
   ],
   "renames": []
