@@ -1,7 +1,6 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { validator } from "hono/validator";
 import { eq } from "drizzle-orm";
-import { db } from "../db/client.js";
 import { tags } from "../db/schema.js";
 import {
   TagSchema,
@@ -11,8 +10,9 @@ import {
 } from "../schemas/tag.js";
 import { IdParamSchema } from "../schemas/common.js";
 import { ErrorResponse } from "../schemas/error.js";
+import type { AppEnv } from "../types.js";
 
-const app = new OpenAPIHono();
+const app = new OpenAPIHono<AppEnv>();
 
 const getTagsRoute = createRoute({
   method: "get",
@@ -30,6 +30,7 @@ const getTagsRoute = createRoute({
 });
 
 app.openapi(getTagsRoute, async (c) => {
+  const db = c.get("db");
   const tagsResult = await db.select().from(tags);
 
   const result = tagsResult.map((tag) => ({
@@ -67,6 +68,7 @@ const getTagRoute = createRoute({
 });
 
 app.openapi(getTagRoute, async (c) => {
+  const db = c.get("db");
   const id = Number(c.req.valid("param").id);
   const [tag] = await db.select().from(tags).where(eq(tags.id, id));
 
@@ -114,6 +116,7 @@ const postTagRoute = createRoute({
 });
 
 app.openapi(postTagRoute, async (c) => {
+  const db = c.get("db");
   const body = c.req.valid("json");
 
   const [tag] = await db.insert(tags).values(body).returning();
@@ -166,6 +169,7 @@ const patchTagRoute = createRoute({
 });
 
 app.openapi(patchTagRoute, async (c) => {
+  const db = c.get("db");
   const id = Number(c.req.valid("param").id);
   const body = c.req.valid("json");
 
@@ -215,6 +219,7 @@ const deleteTagRoute = createRoute({
 });
 
 app.openapi(deleteTagRoute, async (c) => {
+  const db = c.get("db");
   const id = Number(c.req.valid("param").id);
   const [tag] = await db.delete(tags).where(eq(tags.id, id)).returning();
 

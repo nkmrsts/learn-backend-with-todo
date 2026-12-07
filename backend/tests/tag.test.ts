@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Hono } from "hono";
+import type { AppEnv } from "../src/types.js";
+import type { Db } from "../src/db/client.js";
+import tags from "../src/routes/tags.js";
 
 const mockDb = vi.hoisted(() => ({
   select: vi.fn(),
@@ -7,11 +11,14 @@ const mockDb = vi.hoisted(() => ({
   delete: vi.fn(),
 }));
 
-vi.mock("../src/db/client.js", () => ({
-  db: mockDb,
-}));
+const app = new Hono<AppEnv>();
 
-import tags from "../src/routes/tags.js";
+app.use("*", async (c, next) => {
+  c.set("db", mockDb as unknown as Db);
+  await next();
+});
+
+app.route("/", tags);
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -37,7 +44,7 @@ describe("Tag 正常系", () => {
       from: vi.fn().mockResolvedValue([tag]),
     });
 
-    const res = await tags.request("/");
+    const res = await app.request("/");
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual([expectedTag]);
@@ -50,7 +57,7 @@ describe("Tag 正常系", () => {
       }),
     });
 
-    const res = await tags.request("/1");
+    const res = await app.request("/1");
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(expectedTag);
@@ -63,7 +70,7 @@ describe("Tag 正常系", () => {
       }),
     });
 
-    const res = await tags.request("/", {
+    const res = await app.request("/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -92,7 +99,7 @@ describe("Tag 正常系", () => {
       }),
     });
 
-    const res = await tags.request("/1", {
+    const res = await app.request("/1", {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -116,7 +123,7 @@ describe("Tag 正常系", () => {
       }),
     });
 
-    const res = await tags.request("/1", {
+    const res = await app.request("/1", {
       method: "DELETE",
     });
 
@@ -132,7 +139,7 @@ describe("Tag 404", () => {
       }),
     });
 
-    const res = await tags.request("/999");
+    const res = await app.request("/999");
 
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({
@@ -149,7 +156,7 @@ describe("Tag 404", () => {
       }),
     });
 
-    const res = await tags.request("/999", {
+    const res = await app.request("/999", {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -172,7 +179,7 @@ describe("Tag 404", () => {
       }),
     });
 
-    const res = await tags.request("/999", {
+    const res = await app.request("/999", {
       method: "DELETE",
     });
 
@@ -186,7 +193,7 @@ describe("Tag 404", () => {
 describe("POST /tags", () => {
   /* 異常系 */
   it("nameが空白スペースのみの場合はValidation Errorになる", async () => {
-    const res = await tags.request("/", {
+    const res = await app.request("/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -201,7 +208,7 @@ describe("POST /tags", () => {
   });
 
   it("user_idが小数の場合はValidation Errorになる", async () => {
-    const res = await tags.request("/", {
+    const res = await app.request("/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -216,7 +223,7 @@ describe("POST /tags", () => {
   });
 
   it("user_idが0の場合はValidation Errorになる", async () => {
-    const res = await tags.request("/", {
+    const res = await app.request("/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -233,7 +240,7 @@ describe("POST /tags", () => {
 
 describe("PATCH /tags/:id", () => {
   it("nameが空白スペースのみの場合はValidation Errorになる", async () => {
-    const res = await tags.request("/1", {
+    const res = await app.request("/1", {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -249,13 +256,13 @@ describe("PATCH /tags/:id", () => {
 
 describe("GET /tags/:id", () => {
   it("idが整数でない場合はValidation Errorになる", async () => {
-    const res = await tags.request("/abc");
+    const res = await app.request("/abc");
 
     expect(res.status).toBe(400);
   });
 
   it("idが0の場合はValidation Errorになる", async () => {
-    const res = await tags.request("/0");
+    const res = await app.request("/0");
 
     expect(res.status).toBe(400);
   });

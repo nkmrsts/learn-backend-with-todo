@@ -3,5 +3,11 @@
   "name": "todo-api",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-27",
-  "compatibility_flags": ["nodejs_compat"]
+  "compatibility_flags": ["nodejs_compat"],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "00000000000000000000000000000000",
+    },
+  ]
 }

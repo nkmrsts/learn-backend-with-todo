@@ -1,7 +1,6 @@
 import { z, createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { validator } from "hono/validator";
 import { and, eq, exists, sql, asc, desc } from "drizzle-orm";
-import { db } from "../db/client.js";
 import { todos, todoTags, tags } from "../db/schema.js";
 import {
   TodoSchema,
@@ -11,8 +10,9 @@ import {
 } from "../schemas/todo.js";
 import { IdParamSchema, GetTodosQuerySchema } from "../schemas/common.js";
 import { ErrorResponse } from "../schemas/error.js";
+import type { AppEnv } from "../types.js";
 
-const app = new OpenAPIHono();
+const app = new OpenAPIHono<AppEnv>();
 
 type TodoResponse = z.infer<typeof TodoSchema>;
 
@@ -35,6 +35,7 @@ const getTodosRoute = createRoute({
 });
 
 app.openapi(getTodosRoute, async (c) => {
+  const db = c.get("db");
   const query = c.req.valid("query");
   const orderCondition =
     query.sort === "due_date" ? asc(todos.due_date) : desc(todos.created_at);
@@ -120,6 +121,7 @@ const getTodoRoute = createRoute({
 });
 
 app.openapi(getTodoRoute, async (c) => {
+  const db = c.get("db");
   const id = Number(c.req.valid("param").id);
   const rows = await db
     .select({
@@ -179,6 +181,7 @@ const postTodoRoute = createRoute({
 });
 
 app.openapi(postTodoRoute, async (c) => {
+  const db = c.get("db");
   const body = c.req.valid("json");
 
   const result = await db.transaction(async (tx) => {
@@ -258,6 +261,7 @@ const patchTodoRoute = createRoute({
 });
 
 app.openapi(patchTodoRoute, async (c) => {
+  const db = c.get("db");
   const id = Number(c.req.valid("param").id);
   const body = c.req.valid("json");
 
@@ -341,6 +345,7 @@ const deleteTodoRoute = createRoute({
 });
 
 app.openapi(deleteTodoRoute, async (c) => {
+  const db = c.get("db");
   const id = Number(c.req.valid("param").id);
   const [deletedTodo] = await db
     .delete(todos)

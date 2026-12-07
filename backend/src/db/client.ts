@@ -1,4 +1,6 @@
-import "dotenv/config";
+import type { Client } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
 
-export const db = drizzle(process.env.DATABASE_URL!);
+export const createDb = (client: Client) => drizzle({ client });
+
+export type Db = ReturnType<typeof createDb>;

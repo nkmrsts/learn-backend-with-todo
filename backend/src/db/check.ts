@@ -1,6 +1,19 @@
-import { db } from "./client.js";
+import "dotenv/config";
+import { Client } from "pg";
+import { createDb } from "./client.js";
 import { todos } from "./schema.js";
 
-const result = await db.select().from(todos);
+const client = new Client({
+  connectionString: process.env.DATABASE_URL!,
+});
 
-console.log(result);
+try {
+  await client.connect();
+
+  const db = createDb(client);
+  const result = await db.select().from(todos);
+
+  console.log(result);
+} finally {
+  await client.end();
+}

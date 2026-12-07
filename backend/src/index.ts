@@ -2,8 +2,15 @@ import { swaggerUI } from "@hono/swagger-ui";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import todos from "./routes/todos.js";
 import tags from "./routes/tags.js";
+import { dbMiddleware } from "./middleware/db.js";
+import type { AppEnv } from "./types.js";
 
-const app = new OpenAPIHono();
+const app = new OpenAPIHono<AppEnv>();
+
+app.use("/todos", dbMiddleware);
+app.use("/todos/*", dbMiddleware);
+app.use("/tags", dbMiddleware);
+app.use("/tags/*", dbMiddleware);
 
 app.route("/todos", todos);
 app.route("/tags", tags);

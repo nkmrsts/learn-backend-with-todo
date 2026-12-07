@@ -1,4 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Hono } from "hono";
+import type { AppEnv } from "../src/types.js";
+import type { Db } from "../src/db/client.js";
+import todos from "../src/routes/todos.js";
 
 const mockDb = vi.hoisted(() => ({
   select: vi.fn(),
@@ -7,11 +11,14 @@ const mockDb = vi.hoisted(() => ({
   delete: vi.fn(),
 }));
 
-vi.mock("../src/db/client.js", () => ({
-  db: mockDb,
-}));
+const app = new Hono<AppEnv>();
 
-import todos from "../src/routes/todos.js";
+app.use("*", async (c, next) => {
+  c.set("db", mockDb as unknown as Db);
+  await next();
+});
+
+app.route("/", todos);
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -58,7 +65,7 @@ describe("Todo 正常系", () => {
       }),
     });
 
-    const res = await todos.request("/");
+    const res = await app.request("/");
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual([expectedTodo]);
@@ -80,7 +87,7 @@ describe("Todo 正常系", () => {
       }),
     });
 
-    const res = await todos.request("/1");
+    const res = await app.request("/1");
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual(expectedTodo);
@@ -112,7 +119,7 @@ describe("Todo 正常系", () => {
         callback(tx),
     );
 
-    const res = await todos.request("/", {
+    const res = await app.request("/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -157,7 +164,7 @@ describe("Todo 正常系", () => {
         callback(tx),
     );
 
-    const res = await todos.request("/1", {
+    const res = await app.request("/1", {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -181,7 +188,7 @@ describe("Todo 正常系", () => {
       }),
     });
 
-    const res = await todos.request("/1", {
+    const res = await app.request("/1", {
       method: "DELETE",
     });
 
@@ -202,7 +209,7 @@ describe("Todo 404", () => {
 
     mockDb.select.mockReturnValue({ from });
 
-    const res = await todos.request("/999");
+    const res = await app.request("/999");
 
     expect(res.status).toBe(404);
     expect(await res.json()).toEqual({
@@ -226,7 +233,7 @@ describe("Todo 404", () => {
         callback(tx),
     );
 
-    const res = await todos.request("/999", {
+    const res = await app.request("/999", {
       method: "PATCH",
       headers: {
         "Content-Type": "application/json",
@@ -249,7 +256,7 @@ describe("Todo 404", () => {
       }),
     });
 
-    const res = await todos.request("/999", {
+    const res = await app.request("/999", {
       method: "DELETE",
     });
 
@@ -263,7 +270,7 @@ describe("Todo 404", () => {
 describe("POST /todos", () => {
   /* 異常系 */
   it("titleが空白スペースのみの場合はValidation Errorになる", async () => {
-    const res = await todos.request("/", {
+    const res = await app.request("/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -278,7 +285,7 @@ describe("POST /todos", () => {
   });
 
   it("user_idが小数の場合はValidation Errorになる", async () => {
-    const res = await todos.request("/", {
+    const res = await app.request("/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -293,7 +300,7 @@ describe("POST /todos", () => {
   });
 
   it("user_idが0の場合はValidation Errorになる", async () => {
-    const res = await todos.request("/", {
+    const res = await app.request("/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -308,7 +315,7 @@ describe("POST /todos", () => {
   });
 
   it("due_dateがYYYY-MM-DD形式でない場合はValidation Errorになる", async () => {
-    const res = await todos.request("/", {
+    const res = await app.request("/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -324,7 +331,7 @@ describe("POST /todos", () => {
   });
 
   it("tag_idsに重複がある場合はValidation Errorになる", async () => {
-    const res = await todos.request("/", {
+    const res = await app.request("/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -340,7 +347,7 @@ describe("POST /todos", () => {
   });
 
   it("tag_idsに小数が含まれる場合はValidation Errorになる", async () => {
-    const res = await todos.request("/", {
+    const res = await app.request("/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -356,7 +363,7 @@ describe("POST /todos", () => {
   });
 
   it("tag_idsに0が含まれる場合はValidation Errorになる", async () => {
-    const res = await todos.request("/", {
+    const res = await app.request("/", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -376,7 +383,7 @@ describe("PATCH /todos", () => {
   /* UpdateTodoSchema, IdParamSchema を確認 */
   describe("PATCH /todos/:id", () => {
     it("更新項目がない場合はValidation Errorになる", async () => {
-      const res = await todos.request("/1", {
+      const res = await app.request("/1", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -388,7 +395,7 @@ describe("PATCH /todos", () => {
     });
 
     it("titleが空白スペースのみの場合はValidation Errorになる", async () => {
-      const res = await todos.request("/1", {
+      const res = await app.request("/1", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -402,7 +409,7 @@ describe("PATCH /todos", () => {
     });
 
     it("due_dateがYYYY-MM-DD形式でない場合はValidation Errorになる", async () => {
-      const res = await todos.request("/1", {
+      const res = await app.request("/1", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -416,7 +423,7 @@ describe("PATCH /todos", () => {
     });
 
     it("tag_idsに重複がある場合はValidation Errorになる", async () => {
-      const res = await todos.request("/1", {
+      const res = await app.request("/1", {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -433,14 +440,14 @@ describe("PATCH /todos", () => {
 
 describe("GET /todos", () => {
   it("tag_idが不正な場合はValidation Errorになる", async () => {
-    const res = await todos.request("/?tag_id=abc");
+    const res = await app.request("/?tag_id=abc");
 
     expect(res.status).toBe(400);
     expect(mockDb.select).not.toHaveBeenCalled();
   });
 
   it("sortが不正な場合はValidation Errorになる", async () => {
-    const res = await todos.request("/?sort=invalid");
+    const res = await app.request("/?sort=invalid");
 
     expect(res.status).toBe(400);
     expect(mockDb.select).not.toHaveBeenCalled();
@@ -448,13 +455,13 @@ describe("GET /todos", () => {
 
   describe("GET /todos/:id", () => {
     it("idが整数でない場合はValidation Errorになる", async () => {
-      const res = await todos.request("/abc");
+      const res = await app.request("/abc");
 
       expect(res.status).toBe(400);
     });
 
     it("idが0の場合はValidation Errorになる", async () => {
-      const res = await todos.request("/0");
+      const res = await app.request("/0");
 
       expect(res.status).toBe(400);
     });
