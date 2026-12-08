@@ -4,10 +4,12 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-27",
   "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "5d11f0086881402bbb6a6e7766a5a845",
+      "id": "fcf54ab8dfcd4016b789db282a436346",
     }
   ]
 }
