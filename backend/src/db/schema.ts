@@ -41,7 +41,7 @@ export const todoTags = pgTable(
 
     tag_id: integer()
       .notNull()
-      .references(() => tags.id),
+      .references(() => tags.id, { onDelete: "cascade" }),
   },
   (table) => [primaryKey({ columns: [table.todo_id, table.tag_id] })],
 );
