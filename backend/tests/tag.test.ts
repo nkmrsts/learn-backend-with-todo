@@ -5,6 +5,8 @@ import type { Db } from "../src/db/client.js";
 import tags from "../src/routes/tags.js";
 import { tags as tagsTable } from "../src/db/schema.js";
 import { PgDialect } from "drizzle-orm/pg-core";
+import { DrizzleQueryError } from "drizzle-orm";
+import { DatabaseError } from "pg";
 
 const mockDb = vi.hoisted(() => ({
   select: vi.fn(),
@@ -199,6 +201,63 @@ describe("Tag 404", () => {
     expect(await res.json()).toEqual({
       message: "Tag not found",
     });
+  });
+});
+
+describe("タグ名の重複", () => {
+  it.each(["POST", "PATCH"])("%sで同名タグの重複は409になる", async (method) => {
+    const cause = new DatabaseError("duplicate key", 0, "error");
+    cause.code = "23505";
+    cause.constraint = "tags_user_id_name_unique";
+    const returning = vi.fn().mockRejectedValue(
+      new DrizzleQueryError("query", [], cause),
+    );
+    mockDb.insert.mockReturnValue({
+      values: vi.fn().mockReturnValue({ returning }),
+    });
+    mockDb.update.mockReturnValue({
+      set: vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({ returning }),
+      }),
+    });
+
+    const res = await app.request(method === "POST" ? "/" : "/1", {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: 1, name: "勉強" }),
+    });
+
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({ message: "Tag name already exists" });
+  });
+
+  it.each([
+    ["23505", "another_unique_constraint"],
+    ["23503", "tags_user_id_name_unique"],
+    [undefined, undefined],
+  ])("対象外のエラー%s/%sは共通のエラー処理へ渡す", async (code, constraint) => {
+    const cause = new DatabaseError("database error", 0, "error");
+    cause.code = code;
+    cause.constraint = constraint;
+    const error = new DrizzleQueryError("query", [], cause);
+    mockDb.insert.mockReturnValue({
+      values: vi.fn().mockReturnValue({
+        returning: vi.fn().mockRejectedValue(error),
+      }),
+    });
+    const fallback = new Hono<AppEnv>();
+    const onError = vi.fn((err, c) => c.json({ message: "Internal Server Error" }, 500));
+    fallback.onError(onError);
+    fallback.route("/", app);
+
+    const res = await fallback.request("/", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: 1, name: "勉強" }),
+    });
+
+    expect(res.status).toBe(500);
+    expect(onError.mock.calls[0]![0]).toBe(error);
   });
 });
 

@@ -5,6 +5,7 @@ import {
   date,
   timestamp,
   primaryKey,
+  unique,
 } from "drizzle-orm/pg-core";
 
 export const todos = pgTable("todos", {
@@ -20,16 +21,20 @@ export const todos = pgTable("todos", {
     .notNull(),
 });
 
-export const tags = pgTable("tags", {
-  id: integer().primaryKey().generatedAlwaysAsIdentity(),
-  user_id: integer().notNull(),
-  name: text().notNull(),
-  created_at: timestamp({ withTimezone: true }).defaultNow().notNull(),
-  updated_at: timestamp({ withTimezone: true })
-    .defaultNow()
-    .$onUpdate(() => new Date())
-    .notNull(),
-});
+export const tags = pgTable(
+  "tags",
+  {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    user_id: integer().notNull(),
+    name: text().notNull(),
+    created_at: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    updated_at: timestamp({ withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [unique("tags_user_id_name_unique").on(table.user_id, table.name)],
+);
 
 export const todoTags = pgTable(
   "todo_tags",

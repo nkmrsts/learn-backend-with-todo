@@ -1,6 +1,7 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { validator } from "hono/validator";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, DrizzleQueryError } from "drizzle-orm";
+import { DatabaseError } from "pg";
 import { tags } from "../db/schema.js";
 import {
   TagSchema,
@@ -13,6 +14,20 @@ import { ErrorResponse } from "../schemas/error.js";
 import type { AppEnv } from "../types.js";
 
 const app = new OpenAPIHono<AppEnv>();
+
+app.onError((err, c) => {
+  const cause = err instanceof DrizzleQueryError ? err.cause : err;
+
+  if (
+    cause instanceof DatabaseError &&
+    cause.code === "23505" &&
+    cause.constraint === "tags_user_id_name_unique"
+  ) {
+    return c.json({ message: "Tag name already exists" }, 409);
+  }
+
+  throw err;
+});
 
 const getTagsRoute = createRoute({
   method: "get",
@@ -112,6 +127,14 @@ const postTagRoute = createRoute({
       },
       description: "Create tag",
     },
+    409: {
+      content: {
+        "application/json": {
+          schema: ErrorResponse,
+        },
+      },
+      description: "Tag name already exists",
+    },
   },
 });
 
@@ -156,6 +179,14 @@ const patchTagRoute = createRoute({
         },
       },
       description: "Update tag",
+    },
+    409: {
+      content: {
+        "application/json": {
+          schema: ErrorResponse,
+        },
+      },
+      description: "Tag name already exists",
     },
     404: {
       content: {
