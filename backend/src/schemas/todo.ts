@@ -1,8 +1,10 @@
 import { z } from "@hono/zod-openapi";
+import { TagColorSchema } from "./tag.js";
 
 const TagSchema = z.object({
   id: z.number(),
   name: z.string(),
+  color: TagColorSchema,
 });
 
 export const TodoSchema = z

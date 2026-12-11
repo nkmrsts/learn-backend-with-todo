@@ -75,6 +75,7 @@ app.openapi(getTodosRoute, async (c) => {
       tag: {
         id: tags.id,
         name: tags.name,
+        color: tags.color,
       },
     })
     .from(todos)
@@ -143,6 +144,7 @@ app.openapi(getTodoRoute, async (c) => {
       tag: {
         id: tags.id,
         name: tags.name,
+        color: tags.color,
       },
     })
     .from(todos)
@@ -227,6 +229,7 @@ app.openapi(postTodoRoute, async (c) => {
       .select({
         id: tags.id,
         name: tags.name,
+        color: tags.color,
       })
       .from(todoTags)
       .innerJoin(tags, eq(todoTags.tag_id, tags.id))
@@ -326,6 +329,7 @@ app.openapi(patchTodoRoute, async (c) => {
       .select({
         id: tags.id,
         name: tags.name,
+        color: tags.color,
       })
       .from(todoTags)
       .innerJoin(tags, eq(todoTags.tag_id, tags.id))

@@ -33,6 +33,7 @@ describe("Tag 正常系", () => {
     id: 1,
     user_id: 1,
     name: "勉強",
+    color: "gray",
     created_at: new Date("2026-09-21T00:00:00.000Z"),
     updated_at: new Date("2026-09-21T00:00:00.000Z"),
   };
@@ -128,6 +129,54 @@ describe("Tag 正常系", () => {
     });
   });
 
+  it.each(["blue", "green", "orange", "purple", "red", "cyan", "gray"])(
+    "POST /tags で色%sを指定して作成できる",
+    async (color) => {
+      const values = vi.fn().mockReturnValue({
+        returning: vi.fn().mockResolvedValue([{ ...tag, color }]),
+      });
+      mockDb.insert.mockReturnValue({ values });
+
+      const body = { user_id: 1, name: "勉強", color };
+      const res = await app.request("/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+
+      expect(res.status).toBe(201);
+      expect(await res.json()).toEqual({ ...expectedTag, color });
+      expect(values).toHaveBeenCalledWith(body);
+    },
+  );
+
+  it.each([
+    { name: "仕事" },
+    { color: "purple" },
+    { name: "仕事", color: "green" },
+  ])("PATCH /tags/:id で指定した項目%sだけを更新する", async (body) => {
+    const updatedTag = { ...tag, color: "blue", ...body };
+    const set = vi.fn().mockReturnValue({
+      where: vi.fn().mockReturnValue({
+        returning: vi.fn().mockResolvedValue([updatedTag]),
+      }),
+    });
+    mockDb.update.mockReturnValue({ set });
+
+    const res = await app.request("/1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      name: updatedTag.name,
+      color: updatedTag.color,
+    });
+    expect(set).toHaveBeenCalledWith(body);
+  });
+
   it("DELETE /tags/:id でTagを削除できる", async () => {
     const where = vi.fn().mockReturnValue({
       returning: vi.fn().mockResolvedValue([tag]),
@@ -205,6 +254,35 @@ describe("Tag 404", () => {
     expect(await res.json()).toEqual({
       message: "Tag not found",
     });
+  });
+});
+
+describe("タグの色の入力検証", () => {
+  it.each(
+    ["POST", "PATCH"].flatMap((method) =>
+      ["pink", "#0a5ef2", "BLUE", null].map((color) => ({ method, color })),
+    ),
+  )("$methodで未定義の色$colorは400になる", async ({ method, color }) => {
+    const res = await app.request(method === "POST" ? "/" : "/1", {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ user_id: 1, name: "勉強", color }),
+    });
+
+    expect(res.status).toBe(400);
+    expect(mockDb.insert).not.toHaveBeenCalled();
+    expect(mockDb.update).not.toHaveBeenCalled();
+  });
+
+  it("PATCHで更新項目がなければ400になる", async () => {
+    const res = await app.request("/1", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+
+    expect(res.status).toBe(400);
+    expect(mockDb.update).not.toHaveBeenCalled();
   });
 });
 

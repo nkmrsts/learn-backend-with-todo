@@ -41,6 +41,7 @@ describe("Todo 正常系", () => {
   const tag = {
     id: 1,
     name: "勉強",
+    color: "gray",
   };
 
   const expectedTodo = {

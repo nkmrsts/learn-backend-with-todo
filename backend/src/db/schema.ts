@@ -6,7 +6,12 @@ import {
   timestamp,
   primaryKey,
   unique,
+  pgEnum,
 } from "drizzle-orm/pg-core";
+
+export const tagColor = pgEnum("tag_color", [
+  "blue", "green", "orange", "purple", "red", "cyan", "gray",
+]);
 
 export const todos = pgTable("todos", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
@@ -27,6 +32,7 @@ export const tags = pgTable(
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     user_id: integer().notNull(),
     name: text().notNull(),
+    color: tagColor().default("gray").notNull(),
     created_at: timestamp({ withTimezone: true }).defaultNow().notNull(),
     updated_at: timestamp({ withTimezone: true })
       .defaultNow()

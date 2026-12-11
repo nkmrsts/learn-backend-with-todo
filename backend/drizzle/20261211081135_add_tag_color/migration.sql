@@ -1,0 +1,2 @@
+CREATE TYPE "tag_color" AS ENUM('blue', 'green', 'orange', 'purple', 'red', 'cyan', 'gray');--> statement-breakpoint
+ALTER TABLE "tags" ADD COLUMN "color" "tag_color" DEFAULT 'gray'::"tag_color" NOT NULL;
