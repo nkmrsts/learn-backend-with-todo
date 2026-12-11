@@ -1,11 +1,21 @@
 import { swaggerUI } from "@hono/swagger-ui";
 import { OpenAPIHono } from "@hono/zod-openapi";
+import { cors } from "hono/cors";
 import todos from "./routes/todos.js";
 import tags from "./routes/tags.js";
 import { dbMiddleware } from "./middleware/db.js";
 import type { AppEnv } from "./types.js";
 
 const app = new OpenAPIHono<AppEnv>();
+
+const apiCors = cors({
+  origin: "http://localhost:5173",
+  allowMethods: ["GET", "POST", "PATCH", "DELETE"],
+  allowHeaders: ["Content-Type"],
+});
+
+app.use("/todos/*", apiCors);
+app.use("/tags/*", apiCors);
 
 app.use("/todos", dbMiddleware);
 app.use("/todos/*", dbMiddleware);
