@@ -43,16 +43,20 @@ describe("Tag 正常系", () => {
     updated_at: "2026-09-21T00:00:00.000Z",
   };
 
-  it("GET /tags でTag一覧を作成日時の古い順に取得できる", async () => {
-    const orderBy = vi.fn().mockResolvedValue([tag]);
+  it.each([0, 3])("GET /tags で使用件数%s件を含むTag一覧を作成日時の古い順に取得できる", async (usageCount) => {
+    const orderBy = vi.fn().mockResolvedValue([{ ...tag, usage_count: usageCount }]);
     mockDb.select.mockReturnValue({
-      from: vi.fn().mockReturnValue({ orderBy }),
+      from: vi.fn().mockReturnValue({
+        leftJoin: vi.fn().mockReturnValue({
+          groupBy: vi.fn().mockReturnValue({ orderBy }),
+        }),
+      }),
     });
 
     const res = await app.request("/");
 
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual([expectedTag]);
+    expect(await res.json()).toEqual([{ ...expectedTag, usage_count: usageCount }]);
     expect(new PgDialect().sqlToQuery(orderBy.mock.calls[0]![0]).sql).toBe(
       '"tags"."created_at" asc',
     );

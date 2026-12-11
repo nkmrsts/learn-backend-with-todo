@@ -39,4 +39,12 @@ export const UpdateTagSchema = z
   .openapi("UpdateTagSchema");
 
 // レスポンスモデル
-export const TagsSchema = z.array(TagSchema).openapi("TagsSchema");
+export const TagsSchema = z
+  .array(
+    TagSchema.extend({
+      usage_count: z.number().int().nonnegative().openapi({
+        example: 3,
+      }),
+    }).openapi("TagWithUsageCountSchema"),
+  )
+  .openapi("TagsSchema");

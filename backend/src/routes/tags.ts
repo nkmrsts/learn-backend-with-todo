@@ -1,8 +1,8 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { validator } from "hono/validator";
-import { asc, eq, DrizzleQueryError } from "drizzle-orm";
+import { asc, eq, count, getColumns, DrizzleQueryError } from "drizzle-orm";
 import { DatabaseError } from "pg";
-import { tags } from "../db/schema.js";
+import { tags, todoTags } from "../db/schema.js";
 import {
   TagSchema,
   TagsSchema,
@@ -46,7 +46,15 @@ const getTagsRoute = createRoute({
 
 app.openapi(getTagsRoute, async (c) => {
   const db = c.get("db");
-  const tagsResult = await db.select().from(tags).orderBy(asc(tags.created_at));
+  const tagsResult = await db
+    .select({
+      ...getColumns(tags),
+      usage_count: count(todoTags.todo_id),
+    })
+    .from(tags)
+    .leftJoin(todoTags, eq(tags.id, todoTags.tag_id))
+    .groupBy(tags.id)
+    .orderBy(asc(tags.created_at));
 
   const result = tagsResult.map((tag) => ({
     ...tag,
