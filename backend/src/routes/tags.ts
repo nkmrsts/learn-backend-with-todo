@@ -1,6 +1,6 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { validator } from "hono/validator";
-import { eq } from "drizzle-orm";
+import { asc, eq } from "drizzle-orm";
 import { tags } from "../db/schema.js";
 import {
   TagSchema,
@@ -31,7 +31,7 @@ const getTagsRoute = createRoute({
 
 app.openapi(getTagsRoute, async (c) => {
   const db = c.get("db");
-  const tagsResult = await db.select().from(tags);
+  const tagsResult = await db.select().from(tags).orderBy(asc(tags.created_at));
 
   const result = tagsResult.map((tag) => ({
     ...tag,

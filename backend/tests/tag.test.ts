@@ -41,15 +41,19 @@ describe("Tag 正常系", () => {
     updated_at: "2026-09-21T00:00:00.000Z",
   };
 
-  it("GET /tags でTag一覧を取得できる", async () => {
+  it("GET /tags でTag一覧を作成日時の古い順に取得できる", async () => {
+    const orderBy = vi.fn().mockResolvedValue([tag]);
     mockDb.select.mockReturnValue({
-      from: vi.fn().mockResolvedValue([tag]),
+      from: vi.fn().mockReturnValue({ orderBy }),
     });
 
     const res = await app.request("/");
 
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual([expectedTag]);
+    expect(new PgDialect().sqlToQuery(orderBy.mock.calls[0]![0]).sql).toBe(
+      '"tags"."created_at" asc',
+    );
   });
 
   it("GET /tags/:id でTagを取得できる", async () => {
