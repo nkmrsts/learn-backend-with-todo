@@ -1,6 +1,6 @@
 import { z, createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { validator } from "hono/validator";
-import { and, eq, exists, sql, asc, desc, isNull, isNotNull } from "drizzle-orm";
+import { and, eq, exists, sql, asc, desc, isNull, isNotNull, ilike } from "drizzle-orm";
 import { todos, todoTags, tags } from "../db/schema.js";
 import {
   TodoSchema,
@@ -46,6 +46,11 @@ app.openapi(getTodosRoute, async (c) => {
   }
 
   const conditions = [];
+
+  if (query.q) {
+    const keyword = query.q.replace(/[\\%_]/g, "\\$&");
+    conditions.push(ilike(todos.title, `%${keyword}%`));
+  }
 
   if (query.is_done !== undefined) {
     conditions.push(

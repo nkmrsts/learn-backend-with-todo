@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Hono } from "hono";
 import { PgDialect } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { todoTags } from "../src/db/schema.js";
 import type { AppEnv } from "../src/types.js";
 import type { Db } from "../src/db/client.js";
 import todos from "../src/routes/todos.js";
@@ -519,6 +521,76 @@ describe("PATCH /todos", () => {
 });
 
 describe("GET /todos", () => {
+  it.each([
+    ["", undefined],
+    ["?q=", undefined],
+    [`?${new URLSearchParams({ q: "買い物" })}`, "%買い物%"],
+    [`?${new URLSearchParams({ q: "TODO" })}`, "%TODO%"],
+    [`?${new URLSearchParams({ q: " 買い物 " })}`, "% 買い物 %"],
+    [`?${new URLSearchParams({ q: " " })}`, "% %"],
+    [`?${new URLSearchParams({ q: "100%_\\" })}`, "%100\\%\\_\\\\%"],
+    [`?${new URLSearchParams({ q: "it's" })}`, "%it's%"],
+  ])("%sでタイトルの検索条件を設定する", async (query, expectedPattern) => {
+    const where = vi.fn().mockReturnValue({
+      orderBy: vi.fn().mockResolvedValue([]),
+    });
+    mockDb.select.mockReturnValue({
+      from: vi.fn().mockReturnValue({
+        leftJoin: vi.fn().mockReturnValue({
+          leftJoin: vi.fn().mockReturnValue({ where }),
+        }),
+      }),
+    });
+
+    const res = await app.request(`/${query}`);
+
+    expect(res.status).toBe(200);
+    const condition = where.mock.calls[0]![0];
+    if (expectedPattern === undefined) {
+      expect(condition).toBeUndefined();
+    } else {
+      expect(new PgDialect().sqlToQuery(condition)).toMatchObject({
+        sql: '"todos"."title" ilike $1',
+        params: [expectedPattern],
+      });
+    }
+  });
+
+  it("タイトル検索を完了状態、タグ、並び替えと併用できる", async () => {
+    const orderBy = vi.fn().mockResolvedValue([]);
+    const where = vi.fn().mockReturnValue({ orderBy });
+    mockDb.select
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          where: vi.fn().mockImplementation(
+            (condition) => sql`(select 1 from ${todoTags} where ${condition})`,
+          ),
+        }),
+      })
+      .mockReturnValueOnce({
+        from: vi.fn().mockReturnValue({
+          leftJoin: vi.fn().mockReturnValue({
+            leftJoin: vi.fn().mockReturnValue({ where }),
+          }),
+        }),
+      });
+
+    const query = new URLSearchParams({
+      q: "買い物", is_done: "false", tag_id: "2", sort: "due_date", order: "desc",
+    });
+    const res = await app.request(`/?${query}`);
+
+    expect(res.status).toBe(200);
+    const condition = new PgDialect().sqlToQuery(where.mock.calls[0]![0]);
+    expect(condition.sql).toContain('"todos"."title" ilike $1');
+    expect(condition.sql).toContain('"todos"."completed_at" is null');
+    expect(condition.sql).toContain('exists (select 1 from "todo_tags"');
+    expect(condition.params).toEqual(["%買い物%", 2]);
+    expect(new PgDialect().sqlToQuery(orderBy.mock.calls[0]![0]).sql).toBe(
+      '"todos"."due_date" desc nulls last',
+    );
+  });
+
   it.each([
     ["", '"todos"."created_at" desc'],
     ["?is_done=false", '"todos"."created_at" desc'],

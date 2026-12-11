@@ -24,6 +24,7 @@ export const GetTodosQuerySchema = z.object({
     .transform((value) => value === "true")
     .optional(),
   tag_id: z.coerce.number().int().positive().optional(),
+  q: z.string().optional(),
   sort: z.enum(["due_date", "created_at", "completed_at"]).optional(),
   order: z.enum(["asc", "desc"]).optional(),
 });
