@@ -3,6 +3,8 @@ import { Hono } from "hono";
 import type { AppEnv } from "../src/types.js";
 import type { Db } from "../src/db/client.js";
 import tags from "../src/routes/tags.js";
+import { tags as tagsTable } from "../src/db/schema.js";
+import { PgDialect } from "drizzle-orm/pg-core";
 
 const mockDb = vi.hoisted(() => ({
   select: vi.fn(),
@@ -117,10 +119,11 @@ describe("Tag 正常系", () => {
   });
 
   it("DELETE /tags/:id でTagを削除できる", async () => {
+    const where = vi.fn().mockReturnValue({
+      returning: vi.fn().mockResolvedValue([tag]),
+    });
     mockDb.delete.mockReturnValue({
-      where: vi.fn().mockReturnValue({
-        returning: vi.fn().mockResolvedValue([tag]),
-      }),
+      where,
     });
 
     const res = await app.request("/1", {
@@ -128,6 +131,11 @@ describe("Tag 正常系", () => {
     });
 
     expect(res.status).toBe(204);
+    expect(mockDb.delete).toHaveBeenCalledExactlyOnceWith(tagsTable);
+    expect(new PgDialect().sqlToQuery(where.mock.calls[0]![0])).toMatchObject({
+      sql: '"tags"."id" = $1',
+      params: [1],
+    });
   });
 });
 
