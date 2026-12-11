@@ -14,7 +14,7 @@ export const TagSchema = z
     name: z.string().openapi({
       example: "勉強",
     }),
-    color: TagColorSchema,
+    color: TagColorSchema.nullable(),
     created_at: z.string().openapi({
       example: "2026-08-27T12:34:56.000Z",
     }),
@@ -31,7 +31,7 @@ export const CreateTagSchema = z
     name: z.string().refine((value) => value.trim().length > 0, {
       message: "name must not be empty",
     }),
-    color: TagColorSchema.optional(),
+    color: TagColorSchema.nullable().optional(),
   })
   .openapi("CreateTagSchema");
 
@@ -43,7 +43,7 @@ export const UpdateTagSchema = z
         message: "name must not be empty",
       })
       .optional(),
-    color: TagColorSchema.optional(),
+    color: TagColorSchema.nullable().optional(),
   })
   .refine((body) => Object.keys(body).length > 0, {
     message: "At least one field must be provided",

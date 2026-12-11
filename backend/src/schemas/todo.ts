@@ -4,7 +4,7 @@ import { TagColorSchema } from "./tag.js";
 const TagSchema = z.object({
   id: z.number(),
   name: z.string(),
-  color: TagColorSchema,
+  color: TagColorSchema.nullable(),
 });
 
 export const TodoSchema = z

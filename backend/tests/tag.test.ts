@@ -33,7 +33,7 @@ describe("Tag 正常系", () => {
     id: 1,
     user_id: 1,
     name: "勉強",
-    color: "gray",
+    color: null,
     created_at: new Date("2026-09-21T00:00:00.000Z"),
     updated_at: new Date("2026-09-21T00:00:00.000Z"),
   };
@@ -129,7 +129,7 @@ describe("Tag 正常系", () => {
     });
   });
 
-  it.each(["blue", "green", "orange", "purple", "red", "cyan", "gray"])(
+  it.each(["blue", "green", "orange", "purple", "red", "cyan", "gray", null])(
     "POST /tags で色%sを指定して作成できる",
     async (color) => {
       const values = vi.fn().mockReturnValue({
@@ -153,6 +153,7 @@ describe("Tag 正常系", () => {
   it.each([
     { name: "仕事" },
     { color: "purple" },
+    { color: null },
     { name: "仕事", color: "green" },
   ])("PATCH /tags/:id で指定した項目%sだけを更新する", async (body) => {
     const updatedTag = { ...tag, color: "blue", ...body };
@@ -260,7 +261,7 @@ describe("Tag 404", () => {
 describe("タグの色の入力検証", () => {
   it.each(
     ["POST", "PATCH"].flatMap((method) =>
-      ["pink", "#0a5ef2", "BLUE", null].map((color) => ({ method, color })),
+      ["pink", "#0a5ef2", "BLUE"].map((color) => ({ method, color })),
     ),
   )("$methodで未定義の色$colorは400になる", async ({ method, color }) => {
     const res = await app.request(method === "POST" ? "/" : "/1", {

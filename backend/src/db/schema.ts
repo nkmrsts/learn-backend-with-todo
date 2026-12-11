@@ -32,7 +32,7 @@ export const tags = pgTable(
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     user_id: integer().notNull(),
     name: text().notNull(),
-    color: tagColor().default("gray").notNull(),
+    color: tagColor(),
     created_at: timestamp({ withTimezone: true }).defaultNow().notNull(),
     updated_at: timestamp({ withTimezone: true })
       .defaultNow()
