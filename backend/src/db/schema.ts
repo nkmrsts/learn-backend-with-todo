@@ -2,7 +2,6 @@ import {
   integer,
   pgTable,
   text,
-  boolean,
   date,
   timestamp,
   primaryKey,
@@ -12,7 +11,7 @@ export const todos = pgTable("todos", {
   id: integer().primaryKey().generatedAlwaysAsIdentity(),
   user_id: integer().notNull(),
   title: text().notNull(),
-  is_done: boolean().default(false).notNull(),
+  completed_at: timestamp({ withTimezone: true }),
   due_date: date(),
   created_at: timestamp({ withTimezone: true }).defaultNow().notNull(),
   updated_at: timestamp({ withTimezone: true })

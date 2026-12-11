@@ -1,6 +1,6 @@
 import { z, createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import { validator } from "hono/validator";
-import { and, eq, exists, sql, asc, desc } from "drizzle-orm";
+import { and, eq, exists, sql, asc, desc, isNull, isNotNull } from "drizzle-orm";
 import { todos, todoTags, tags } from "../db/schema.js";
 import {
   TodoSchema,
@@ -43,7 +43,9 @@ app.openapi(getTodosRoute, async (c) => {
   const conditions = [];
 
   if (query.is_done !== undefined) {
-    conditions.push(eq(todos.is_done, query.is_done));
+    conditions.push(
+      query.is_done ? isNotNull(todos.completed_at) : isNull(todos.completed_at),
+    );
   }
 
   if (query.tag_id !== undefined) {
@@ -78,6 +80,8 @@ app.openapi(getTodosRoute, async (c) => {
       // created_at, updated_atはDateなので明示的にResponseの型(string)へ変換する
       todoMap.set(row.todo.id, {
         ...row.todo,
+        is_done: row.todo.completed_at !== null,
+        completed_at: row.todo.completed_at?.toISOString() ?? null,
         created_at: row.todo.created_at.toISOString(),
         updated_at: row.todo.updated_at.toISOString(),
         tags: [],
@@ -147,6 +151,8 @@ app.openapi(getTodoRoute, async (c) => {
 
   const result = {
     ...rows[0].todo,
+    is_done: rows[0].todo.completed_at !== null,
+    completed_at: rows[0].todo.completed_at?.toISOString() ?? null,
     created_at: rows[0].todo.created_at.toISOString(),
     updated_at: rows[0].todo.updated_at.toISOString(),
     tags: rows.flatMap((row) => (row.tag !== null ? [row.tag] : [])),
@@ -218,6 +224,8 @@ app.openapi(postTodoRoute, async (c) => {
 
     return {
       ...todo,
+      is_done: todo.completed_at !== null,
+      completed_at: todo.completed_at?.toISOString() ?? null,
       created_at: todo.created_at.toISOString(),
       updated_at: todo.updated_at.toISOString(),
       tags: todoTagList,
@@ -265,14 +273,24 @@ app.openapi(patchTodoRoute, async (c) => {
   const id = Number(c.req.valid("param").id);
   const body = c.req.valid("json");
 
-  const { tag_ids, ...todoValues } = body;
+  const { tag_ids, is_done, ...todoValues } = body;
+  const values = {
+    ...todoValues,
+    ...(is_done !== undefined
+      ? {
+          completed_at: is_done
+            ? sql`coalesce(${todos.completed_at}, CURRENT_TIMESTAMP)`
+            : null,
+        }
+      : {}),
+  };
 
   const result = await db.transaction(async (tx) => {
     const [todo] =
-      Object.keys(todoValues).length > 0
+      Object.keys(values).length > 0
         ? await tx
             .update(todos)
-            .set(todoValues)
+            .set(values)
             .where(eq(todos.id, id))
             .returning()
         : await tx.select().from(todos).where(eq(todos.id, id));
@@ -305,6 +323,8 @@ app.openapi(patchTodoRoute, async (c) => {
 
     return {
       ...todo,
+      is_done: todo.completed_at !== null,
+      completed_at: todo.completed_at?.toISOString() ?? null,
       created_at: todo.created_at.toISOString(),
       updated_at: todo.updated_at.toISOString(),
       tags: todoTagList,

@@ -19,6 +19,9 @@ export const TodoSchema = z
     is_done: z.boolean().openapi({
       example: false,
     }),
+    completed_at: z.string().nullable().openapi({
+      example: "2026-08-27T12:34:56.000Z",
+    }),
     due_date: z.string().nullable().openapi({
       example: "2026-08-30",
     }),

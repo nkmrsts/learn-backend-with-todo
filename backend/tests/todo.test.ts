@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Hono } from "hono";
+import { PgDialect } from "drizzle-orm/pg-core";
 import type { AppEnv } from "../src/types.js";
 import type { Db } from "../src/db/client.js";
 import todos from "../src/routes/todos.js";
@@ -29,7 +30,7 @@ describe("Todo 正常系", () => {
     id: 1,
     user_id: 1,
     title: "テストTODO",
-    is_done: false,
+    completed_at: null,
     due_date: "2026-09-30",
     created_at: new Date("2026-09-21T00:00:00.000Z"),
     updated_at: new Date("2026-09-21T00:00:00.000Z"),
@@ -42,56 +43,73 @@ describe("Todo 正常系", () => {
 
   const expectedTodo = {
     ...todo,
+    is_done: false,
     created_at: "2026-09-21T00:00:00.000Z",
     updated_at: "2026-09-21T00:00:00.000Z",
     tags: [tag],
   };
 
-  it("GET /todos でTodo一覧を取得できる", async () => {
-    mockDb.select.mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        leftJoin: vi.fn().mockReturnValue({
+  it.each([null, new Date("2026-09-22T00:00:00.000Z")])(
+    "GET /todos でcompleted_atが%sのTodo一覧を取得できる",
+    async (completedAt) => {
+      mockDb.select.mockReturnValue({
+        from: vi.fn().mockReturnValue({
           leftJoin: vi.fn().mockReturnValue({
-            where: vi.fn().mockReturnValue({
-              orderBy: vi.fn().mockResolvedValue([
+            leftJoin: vi.fn().mockReturnValue({
+              where: vi.fn().mockReturnValue({
+                orderBy: vi.fn().mockResolvedValue([
+                  {
+                    todo: { ...todo, completed_at: completedAt },
+                    tag,
+                  },
+                ]),
+              }),
+            }),
+          }),
+        }),
+      });
+
+      const res = await app.request("/");
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual([
+        {
+          ...expectedTodo,
+          is_done: completedAt !== null,
+          completed_at: completedAt?.toISOString() ?? null,
+        },
+      ]);
+    },
+  );
+
+  it.each([null, new Date("2026-09-22T00:00:00.000Z")])(
+    "GET /todos/:id でcompleted_atが%sのTodoを取得できる",
+    async (completedAt) => {
+      mockDb.select.mockReturnValue({
+        from: vi.fn().mockReturnValue({
+          leftJoin: vi.fn().mockReturnValue({
+            leftJoin: vi.fn().mockReturnValue({
+              where: vi.fn().mockResolvedValue([
                 {
-                  todo,
+                  todo: { ...todo, completed_at: completedAt },
                   tag,
                 },
               ]),
             }),
           }),
         }),
-      }),
-    });
+      });
 
-    const res = await app.request("/");
+      const res = await app.request("/1");
 
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual([expectedTodo]);
-  });
-
-  it("GET /todos/:id でTodoを取得できる", async () => {
-    mockDb.select.mockReturnValue({
-      from: vi.fn().mockReturnValue({
-        leftJoin: vi.fn().mockReturnValue({
-          leftJoin: vi.fn().mockReturnValue({
-            where: vi.fn().mockResolvedValue([
-              {
-                todo,
-                tag,
-              },
-            ]),
-          }),
-        }),
-      }),
-    });
-
-    const res = await app.request("/1");
-
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(expectedTodo);
-  });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        ...expectedTodo,
+        is_done: completedAt !== null,
+        completed_at: completedAt?.toISOString() ?? null,
+      });
+    },
+  );
 
   it("POST /todos でTodoを作成できる", async () => {
     const tx = {
@@ -136,50 +154,56 @@ describe("Todo 正常系", () => {
     expect(await res.json()).toEqual(expectedTodo);
   });
 
-  it("PATCH /todos/:id でTodoを更新できる", async () => {
-    const updatedTodo = {
-      ...todo,
-      title: "更新後のTODO",
-    };
-
-    const tx = {
-      update: vi.fn().mockReturnValue({
-        set: vi.fn().mockReturnValue({
-          where: vi.fn().mockReturnValue({
-            returning: vi.fn().mockResolvedValue([updatedTodo]),
-          }),
-        }),
-      }),
-      select: vi.fn().mockReturnValue({
-        from: vi.fn().mockReturnValue({
-          innerJoin: vi.fn().mockReturnValue({
-            where: vi.fn().mockResolvedValue([tag]),
-          }),
-        }),
-      }),
-    };
-
-    mockDb.transaction.mockImplementation(
-      async (callback: (transaction: typeof tx) => Promise<unknown>) =>
-        callback(tx),
-    );
-
-    const res = await app.request("/1", {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
+  it.each([null, new Date("2026-09-22T00:00:00.000Z")])(
+    "PATCH /todos/:id でcompleted_atが%sのTodoを更新できる",
+    async (completedAt) => {
+      const updatedTodo = {
+        ...todo,
         title: "更新後のTODO",
-      }),
-    });
+        completed_at: completedAt,
+      };
 
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
-      ...expectedTodo,
-      title: "更新後のTODO",
-    });
-  });
+      const tx = {
+        update: vi.fn().mockReturnValue({
+          set: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({
+              returning: vi.fn().mockResolvedValue([updatedTodo]),
+            }),
+          }),
+        }),
+        select: vi.fn().mockReturnValue({
+          from: vi.fn().mockReturnValue({
+            innerJoin: vi.fn().mockReturnValue({
+              where: vi.fn().mockResolvedValue([tag]),
+            }),
+          }),
+        }),
+      };
+
+      mockDb.transaction.mockImplementation(
+        async (callback: (transaction: typeof tx) => Promise<unknown>) =>
+          callback(tx),
+      );
+
+      const res = await app.request("/1", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: "更新後のTODO",
+        }),
+      });
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({
+        ...expectedTodo,
+        title: "更新後のTODO",
+        is_done: completedAt !== null,
+        completed_at: completedAt?.toISOString() ?? null,
+      });
+    },
+  );
 
   it("DELETE /todos/:id でTodoを削除できる", async () => {
     mockDb.delete.mockReturnValue({
@@ -194,6 +218,62 @@ describe("Todo 正常系", () => {
 
     expect(res.status).toBe(204);
   });
+});
+
+describe("完了状態の更新", () => {
+  it.each([true, false])(
+    "is_doneが%sの場合にcompleted_atを更新する",
+    async (isDone) => {
+      const completedAt = isDone ? new Date("2026-09-22T00:00:00.000Z") : null;
+      const set = vi.fn().mockReturnValue({
+        where: vi.fn().mockReturnValue({
+          returning: vi.fn().mockResolvedValue([{
+            id: 1,
+            user_id: 1,
+            title: "テストTODO",
+            completed_at: completedAt,
+            due_date: null,
+            created_at: new Date("2026-09-21T00:00:00.000Z"),
+            updated_at: new Date("2026-09-22T00:00:00.000Z"),
+          }]),
+        }),
+      });
+      const tx = {
+        update: vi.fn().mockReturnValue({ set }),
+        select: vi.fn().mockReturnValue({
+          from: vi.fn().mockReturnValue({
+            innerJoin: vi.fn().mockReturnValue({
+              where: vi.fn().mockResolvedValue([]),
+            }),
+          }),
+        }),
+      };
+      mockDb.transaction.mockImplementation(
+        async (callback: (transaction: typeof tx) => Promise<unknown>) => callback(tx),
+      );
+
+      const res = await app.request("/1", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_done: isDone }),
+      });
+
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({
+        is_done: isDone,
+        completed_at: completedAt?.toISOString() ?? null,
+      });
+      const values = set.mock.calls[0]![0];
+      expect(Object.keys(values)).toEqual(["completed_at"]);
+      if (isDone) {
+        expect(new PgDialect().sqlToQuery(values.completed_at).sql).toBe(
+          'coalesce("todos"."completed_at", CURRENT_TIMESTAMP)',
+        );
+      } else {
+        expect(values.completed_at).toBeNull();
+      }
+    },
+  );
 });
 
 describe("Todo 404", () => {
@@ -439,6 +519,30 @@ describe("PATCH /todos", () => {
 });
 
 describe("GET /todos", () => {
+  it.each([
+    ["?is_done=true", '("todos"."completed_at" is not null)'],
+    ["?is_done=false", '("todos"."completed_at" is null)'],
+    ["", undefined],
+  ])("%sで完了状態の絞り込み条件を設定する", async (query, expectedSql) => {
+    const where = vi.fn().mockReturnValue({
+      orderBy: vi.fn().mockResolvedValue([]),
+    });
+    mockDb.select.mockReturnValue({
+      from: vi.fn().mockReturnValue({
+        leftJoin: vi.fn().mockReturnValue({
+          leftJoin: vi.fn().mockReturnValue({ where }),
+        }),
+      }),
+    });
+
+    const res = await app.request(`/${query}`);
+
+    expect(res.status).toBe(200);
+    const condition = where.mock.calls[0]![0];
+    expect(condition ? new PgDialect().sqlToQuery(condition).sql : undefined)
+      .toBe(expectedSql);
+  });
+
   it("tag_idが不正な場合はValidation Errorになる", async () => {
     const res = await app.request("/?tag_id=abc");
 
