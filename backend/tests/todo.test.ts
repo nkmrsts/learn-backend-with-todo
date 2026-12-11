@@ -520,6 +520,41 @@ describe("PATCH /todos", () => {
 
 describe("GET /todos", () => {
   it.each([
+    ["", '"todos"."created_at" desc'],
+    ["?is_done=false", '"todos"."created_at" desc'],
+    ["?is_done=true", '"todos"."completed_at" desc'],
+    ["?sort=created_at", '"todos"."created_at" desc'],
+    ["?sort=completed_at", '"todos"."completed_at" desc'],
+    ["?sort=due_date", '"todos"."due_date" asc nulls last'],
+    ["?sort=created_at&order=asc", '"todos"."created_at" asc'],
+    ["?sort=created_at&order=desc", '"todos"."created_at" desc'],
+    ["?sort=completed_at&order=asc", '"todos"."completed_at" asc'],
+    ["?sort=completed_at&order=desc", '"todos"."completed_at" desc'],
+    ["?sort=due_date&order=asc", '"todos"."due_date" asc nulls last'],
+    ["?sort=due_date&order=desc", '"todos"."due_date" desc nulls last'],
+    ["?is_done=true&sort=created_at", '"todos"."created_at" desc'],
+    ["?order=asc", '"todos"."created_at" asc'],
+    ["?is_done=true&order=asc", '"todos"."completed_at" asc'],
+  ])("%sで並び替え条件を設定する", async (query, expectedSql) => {
+    const orderBy = vi.fn().mockResolvedValue([]);
+    mockDb.select.mockReturnValue({
+      from: vi.fn().mockReturnValue({
+        leftJoin: vi.fn().mockReturnValue({
+          leftJoin: vi.fn().mockReturnValue({
+            where: vi.fn().mockReturnValue({ orderBy }),
+          }),
+        }),
+      }),
+    });
+
+    const res = await app.request(`/${query}`);
+
+    expect(res.status).toBe(200);
+    const condition = orderBy.mock.calls[0]![0];
+    expect(new PgDialect().sqlToQuery(condition).sql).toBe(expectedSql);
+  });
+
+  it.each([
     ["?is_done=true", '("todos"."completed_at" is not null)'],
     ["?is_done=false", '("todos"."completed_at" is null)'],
     ["", undefined],
@@ -552,6 +587,13 @@ describe("GET /todos", () => {
 
   it("sortが不正な場合はValidation Errorになる", async () => {
     const res = await app.request("/?sort=invalid");
+
+    expect(res.status).toBe(400);
+    expect(mockDb.select).not.toHaveBeenCalled();
+  });
+
+  it("orderが不正な場合はValidation Errorになる", async () => {
+    const res = await app.request("/?order=invalid");
 
     expect(res.status).toBe(400);
     expect(mockDb.select).not.toHaveBeenCalled();

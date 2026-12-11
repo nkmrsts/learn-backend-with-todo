@@ -37,8 +37,13 @@ const getTodosRoute = createRoute({
 app.openapi(getTodosRoute, async (c) => {
   const db = c.get("db");
   const query = c.req.valid("query");
-  const orderCondition =
-    query.sort === "due_date" ? asc(todos.due_date) : desc(todos.created_at);
+  const sort = query.sort ?? (query.is_done === true ? "completed_at" : "created_at");
+  const order = query.order ?? (sort === "due_date" ? "asc" : "desc");
+  let orderCondition = order === "asc" ? asc(todos[sort]) : desc(todos[sort]);
+
+  if (sort === "due_date") {
+    orderCondition = sql`${orderCondition} nulls last`;
+  }
 
   const conditions = [];
 
